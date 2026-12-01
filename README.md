@@ -1,0 +1,22 @@
+# mod-flashwow-racials
+
+The server side of FlashWOW's racials for the custom races.
+
+Most racials are spell data only: the spells in Spell.dbc, a racial skill line per race in SkillLine.dbc, and its
+SkillLineAbility and SkillRaceClassInfo rows (the same DBCs go in the client's patch and the server's dbc folder).
+A `playercreateinfo_skills` row gives each race its skill line; the core grants default skills at every login, so
+existing characters and bots pick up new racials on their next login. This module holds the scripts for the racials
+that data alone can't express.
+
+## Spell IDs
+
+FlashWOW racials use 901000 and up, ten IDs per race.
+
+| Race | Skill line | Spells |
+| --- | --- | --- |
+| Mag'har Orc (23) | 789 | 901000 Ancestral Call, 901001–901003 its buffs, 901004 Savage Blood, 901005 Open Skies, 901006–901007 Sympathetic Vigor |
+
+## Installing
+
+1. Put this folder in the server's `modules` folder and rebuild.
+2. Run each race's file in `data/sql/db-world` on the world database.
