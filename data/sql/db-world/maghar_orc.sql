@@ -1,4 +1,4 @@
--- FlashWOW racials: Mag'har Orc. Run on the world database. Safe to run again.
+-- mod-retail-racials: Mag'har Orc. Run on the world database. Safe to run again.
 USE acore_world;
 
 -- Every Mag'har Orc gets the Mag'har Orc Racial skill line (789); its spells come with it. The core grants default
@@ -12,7 +12,7 @@ DELETE FROM `spell_pet_auras` WHERE `spell` = 901006;
 INSERT INTO `spell_pet_auras` (`spell`, `effectId`, `pet`, `aura`) VALUES
 (901006, 0, 0, 901007);
 
--- Ancestral Call picks its buff in mod-flashwow-racials.
+-- Ancestral Call picks its buff in mod-retail-racials (src/MagharOrc.cpp).
 DELETE FROM `spell_script_names` WHERE `spell_id` = 901000;
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901000, 'spell_flashwow_ancestral_call');

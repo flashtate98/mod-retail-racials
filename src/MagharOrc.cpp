@@ -1,21 +1,16 @@
 /*
- * FlashWOW racials: the server side of the custom races' racial spells.
+ * Mag'har Orc racials (skill line 789, spells 901000-901009).
  *
- * Most racials are plain spell data (Spell.dbc, a racial skill line in SkillLine.dbc, and its SkillLineAbility and
- * SkillRaceClassInfo rows). A racial gets a script here only when data alone can't express it.
+ * Savage Blood, Open Skies and Sympathetic Vigor are spell data only; Ancestral Call needs the script below.
  */
 
+#include "RetailRacials.h"
 #include "Containers.h"
-#include "Player.h"
-#include "ScriptMgr.h"
-#include "SpellScript.h"
-#include "SpellScriptLoader.h"
 #include <algorithm>
 #include <array>
 
-enum FlashWOWRacialSpells
+enum MagharOrcRacialSpells
 {
-    // Mag'har Orc
     SPELL_ANCESTRAL_CALL               = 901000,
     SPELL_RICTUS_OF_THE_LAUGHING_SKULL = 901001, // critical strike rating
     SPELL_ZEAL_OF_THE_BURNING_BLADE    = 901002, // haste rating
@@ -83,7 +78,7 @@ class spell_flashwow_ancestral_call : public SpellScript
     }
 };
 
-void AddSC_FlashWOWRacials()
+void AddSC_racials_maghar_orc()
 {
     RegisterSpellScript(spell_flashwow_ancestral_call);
 }

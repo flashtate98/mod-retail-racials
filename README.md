@@ -1,16 +1,18 @@
-# mod-flashwow-racials
+# mod-retail-racials
 
-The server side of FlashWOW's racials for the custom races.
+The server side of FlashWOW's retail-style racials.
 
 Most racials are spell data only: the spells in Spell.dbc, a racial skill line per race in SkillLine.dbc, and its
 SkillLineAbility and SkillRaceClassInfo rows (the same DBCs go in the client's patch and the server's dbc folder).
 A `playercreateinfo_skills` row gives each race its skill line; the core grants default skills at every login, so
 existing characters and bots pick up new racials on their next login. This module holds the scripts for the racials
-that data alone can't express.
+that data alone can't express: one `.cpp` per race in `src/` (only for races that need a script), each with its own
+`AddSC_racials_<race>()` called from `src/mod_retail_racials_loader.cpp`, and one SQL file per race in
+`data/sql/db-world`.
 
 ## Spell IDs
 
-FlashWOW racials use 901000 and up, ten IDs per race.
+Racials use 901000 and up, ten IDs per race.
 
 | Race | Skill line | Spells |
 | --- | --- | --- |
@@ -20,3 +22,5 @@ FlashWOW racials use 901000 and up, ten IDs per race.
 
 1. Put this folder in the server's `modules` folder and rebuild.
 2. Run each race's file in `data/sql/db-world` on the world database.
+
+The folder must be named `mod-retail-racials`: the core derives the loader's function name from it.
