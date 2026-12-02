@@ -17,6 +17,7 @@ Racials use 901000 and up, ten IDs per race.
 | Race | Skill line | Spells |
 | --- | --- | --- |
 | Mag'har Orc (23) | 789 | 901000 Ancestral Call, 901001–901003 and 901008 its buffs, 901004 Savage Blood, 901005 Open Skies, 901006–901007 Sympathetic Vigor |
+| Kul Tiran (27) | 790 | 901010 Haymaker, 901011–901012 Brush It Off, 901013 Child of the Sea, 901014 Rime of the Ancient Mariner, 901015–901018 Jack of All Trades |
 
 ## Installing
 
