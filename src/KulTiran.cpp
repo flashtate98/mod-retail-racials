@@ -38,15 +38,21 @@ class spell_retail_racials_brush_it_off : public AuraScript
     {
         PreventDefaultAction();
 
+        // 2% of a small hit is a fraction of a point (15 damage heals 0.3), so fractions are kept until they add up
+        // to at least one point per tick.
+        _pending += float(eventInfo.GetDamageInfo()->GetDamage()) * aurEff->GetAmount() / 100.0f;
+
         Unit* target = GetTarget();
-        int32 heal = int32(CalculatePct(eventInfo.GetDamageInfo()->GetDamage(), aurEff->GetAmount()));
-
+        float total = _pending;
         if (AuraEffect const* running = target->GetAuraEffect(SPELL_BRUSH_IT_OFF_HEAL, EFFECT_0))
-            heal += running->GetAmount() * std::max<int32>(0, running->GetTotalTicks() - int32(running->GetTickNumber()));
+            total += float(running->GetAmount() * std::max<int32>(0, running->GetTotalTicks() - int32(running->GetTickNumber())));
 
-        int32 const perTick = heal / 2;
-        if (perTick > 0)
-            target->CastCustomSpell(SPELL_BRUSH_IT_OFF_HEAL, SPELLVALUE_BASE_POINT0, perTick, target, true, nullptr, aurEff);
+        int32 const perTick = int32(total / 2.0f);
+        if (perTick < 1)
+            return;
+
+        _pending = 0.0f;
+        target->CastCustomSpell(SPELL_BRUSH_IT_OFF_HEAL, SPELLVALUE_BASE_POINT0, perTick, target, true, nullptr, aurEff);
     }
 
     void Register() override
@@ -54,6 +60,8 @@ class spell_retail_racials_brush_it_off : public AuraScript
         DoCheckProc += AuraCheckProcFn(spell_retail_racials_brush_it_off::CheckProc);
         OnEffectProc += AuraEffectProcFn(spell_retail_racials_brush_it_off::HandleProc, EFFECT_2, SPELL_AURA_DUMMY);
     }
+
+    float _pending = 0.0f; // healing owed but not yet a whole point per tick
 };
 
 void AddSC_racials_kul_tiran()
