@@ -12,8 +12,8 @@ DELETE FROM `spell_bonus_data` WHERE `entry` = 901030;
 INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
 (901030, 1.5, 0, 1.5, 0, 'Nightborne - Arcane Pulse');
 
--- Cantrips' Eldritch Grimoire: a mailbox, copied from MOLL-E's (191605), shown as the floating dragon book
--- (GameObjectDisplayInfo 9625: spells\fx_channelreadfloatingbookdragonbronzefx_channel).
+-- Cantrips' Eldritch Grimoire: a mailbox, copied from MOLL-E's (191605), shown as Retail's Cantrips book
+-- (GameObjectDisplayInfo 9625: spells\nightborne_eldritchgrimoire, turned and raised to waist height).
 DELETE FROM `gameobject_template` WHERE `entry` = 901031;
 CREATE TEMPORARY TABLE `retail_racials_grimoire` SELECT * FROM `gameobject_template` WHERE `entry` = 191605;
 UPDATE `retail_racials_grimoire` SET `entry` = 901031, `name` = 'Eldritch Grimoire', `displayId` = 9625;
