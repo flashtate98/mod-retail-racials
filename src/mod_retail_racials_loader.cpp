@@ -3,10 +3,12 @@
 void AddSC_racials_maghar_orc();
 void AddSC_racials_kul_tiran();
 void AddSC_racials_highmountain_tauren();
+void AddSC_racials_lightforged_draenei();
 
 void Addmod_retail_racialsScripts()
 {
     AddSC_racials_maghar_orc();
     AddSC_racials_kul_tiran();
     AddSC_racials_highmountain_tauren();
+    AddSC_racials_lightforged_draenei();
 }
