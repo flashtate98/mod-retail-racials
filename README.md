@@ -1,6 +1,6 @@
 # mod-retail-racials
 
-The server side of FlashWOW's retail-style racials.
+The server side of FlashWOW's retail-style racials. Translated to 3.3.5.
 
 Most racials are spell data only: the spells in Spell.dbc, a racial skill line per race in SkillLine.dbc, and its
 SkillLineAbility and SkillRaceClassInfo rows (the same DBCs go in the client's patch and the server's dbc folder).
