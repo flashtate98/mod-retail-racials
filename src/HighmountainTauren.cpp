@@ -11,6 +11,8 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "GameTime.h"
+#include "Log.h"
+#include "StringFormat.h"
 #include "SpellAuraEffects.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -18,7 +20,7 @@
 enum HighmountainTaurenRacialSpells
 {
     SPELL_BULL_RUSH           = 901020,
-    SPELL_BULL_RUSH_RUSH      = 901021, // 1 sec, ticks every 0.2 sec
+    SPELL_BULL_RUSH_RUSH      = 901021, // 1.5 sec, ticks every 0.2 sec
     SPELL_BULL_RUSH_KNOCKDOWN = 901022, // 1.5 sec stun
     SPELL_RUGGED_TENACITY     = 901023,
     SPELL_WASTE_NOT_WANT_NOT  = 901026,
@@ -68,6 +70,7 @@ class spell_retail_racials_bull_rush_rush : public AuraScript
     void HandleTick(AuraEffect const* /*aurEff*/)
     {
         Unit* caster = GetTarget();
+        ++_ticks;
 
         std::list<Unit*> targets;
         Acore::AnyUnfriendlyUnitInObjectRangeCheck check(caster, caster, BULL_RUSH_HIT_RADIUS);
@@ -78,16 +81,33 @@ class spell_retail_racials_bull_rush_rush : public AuraScript
         {
             if (!caster->IsValidAttackTarget(target) || !_hit.insert(target->GetGUID()).second)
                 continue;
-            caster->CastSpell(target, SPELL_BULL_RUSH_KNOCKDOWN, true);
+
+            SpellCastResult result = caster->CastSpell(target, SPELL_BULL_RUSH_KNOCKDOWN, true);
+            if (result == SPELL_CAST_OK)
+                ++_knockedDown;
+            else
+                _lastFailure = result;
         }
+    }
+
+    // One line per rush in the worldserver log, to see what it found and did.
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        LOG_INFO("module", "mod-retail-racials: Bull Rush by {}: {} ticks, {} enemies reached, {} knocked down{}",
+            GetTarget()->GetName(), _ticks, _hit.size(), _knockedDown,
+            _lastFailure == SPELL_CAST_OK ? std::string() : Acore::StringFormat(", last failure: cast result {}", uint32(_lastFailure)));
     }
 
     void Register() override
     {
         OnEffectPeriodic += AuraEffectPeriodicFn(spell_retail_racials_bull_rush_rush::HandleTick, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_retail_racials_bull_rush_rush::HandleRemove, EFFECT_0, SPELL_AURA_PERIODIC_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
 
     std::unordered_set<ObjectGuid> _hit; // each enemy is knocked down once per rush
+    uint32 _ticks = 0;
+    uint32 _knockedDown = 0;
+    SpellCastResult _lastFailure = SPELL_CAST_OK;
 };
 
 // 901023 - Rugged Tenacity: each hit taken is reduced by 0.045% of max health (Retail: Stamina x 0.00045 x 20,
