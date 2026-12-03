@@ -72,7 +72,7 @@ class spell_retail_racials_bull_rush_rush : public AuraScript
         std::list<Unit*> targets;
         Acore::AnyUnfriendlyUnitInObjectRangeCheck check(caster, caster, BULL_RUSH_HIT_RADIUS);
         Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(caster, targets, check);
-        Cell::VisitAllObjects(caster, searcher, BULL_RUSH_HIT_RADIUS);
+        Cell::VisitObjects(caster, searcher, BULL_RUSH_HIT_RADIUS);
 
         for (Unit* target : targets)
         {
