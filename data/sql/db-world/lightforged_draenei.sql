@@ -11,7 +11,7 @@ INSERT INTO `playercreateinfo_skills` (`raceMask`, `classMask`, `skill`, `rank`,
 -- player scripts there and need no rows).
 DELETE FROM `spell_script_names` WHERE `spell_id` IN (901044, 901045);
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
-(901044, 'spell_retail_racials_lights_judgment'),
+(901044, 'spell_retail_racials_lights_judgment_aura'),
 (901045, 'spell_retail_racials_lights_judgment_strike');
 
 -- Light's Judgment's strike: 2 x attack power, or 2 x spell power for casters (hybrids get both).

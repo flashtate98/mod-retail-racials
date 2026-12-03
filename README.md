@@ -20,7 +20,7 @@ Racials use 901000 and up, ten IDs per race.
 | Kul Tiran (27) | 790 | 901010 Haymaker, 901011–901012 Brush It Off, 901013 Child of the Sea, 901014 Rime of the Ancient Mariner, 901015–901018 Jack of All Trades |
 | Highmountain Tauren (24) | 791 | 901020–901022 Bull Rush, 901023 Rugged Tenacity, 901024 Mountaineer, 901025 Pride of Ironhorn, 901026 Waste Not, Want Not |
 | Nightborne (14) | 792 | 901030 Arcane Pulse, 901031 Cantrips (Eldritch Grimoire: gameobject 901031, display 9625), 901032 Ancient History, 901033 Magical Affinity, 901034 Arcane Resistance |
-| Lightforged Draenei (19) | 793 | 901040 Holy Providence, 901041–901043 Light's Reckoning, 901044–901045 Light's Judgment, 901046–901047 Forge of Light (anvil: gameobject 901046, display 9626; unseen forge: gameobject 901047), 901048 Demonbane |
+| Lightforged Draenei (19) | 793 | 901040 Holy Providence, 901041–901043 Light's Reckoning, 901044–901045 and 901049 Light's Judgment, 901046–901047 Forge of Light (anvil: gameobject 901046, display 9626; unseen forge: gameobject 901047), 901048 Demonbane |
 
 ## Installing
 

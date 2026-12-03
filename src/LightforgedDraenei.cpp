@@ -2,12 +2,12 @@
  * Lightforged Draenei racials (skill line 793, spells 901040-901049).
  *
  * Holy Providence and Forge of Light are spell data (Forge of Light summons an anvil, gameobject 901046, and an
- * unseen forge, 901047, so both Blacksmithing spell focuses are there). Light's Reckoning, Light's Judgment and
+ * unseen forge, 901047, so both Blacksmithing spell focuses are there and bars can be smelted; it also gives
+ * Blacksmithing +5 for as long as the anvil stands). Light's Reckoning, Light's Judgment and
  * Demonbane need the scripts below.
  */
 
 #include "RetailRacials.h"
-#include "Creature.h"
 #include "SpellAuraEffects.h"
 #include <cmath>
 
@@ -16,13 +16,13 @@ enum LightforgedDraeneiRacialSpells
     SPELL_LIGHTS_RECKONING        = 901041, // passive marker
     SPELL_LIGHTS_RECKONING_DAMAGE = 901042,
     SPELL_LIGHTS_RECKONING_HEAL   = 901043,
-    SPELL_LIGHTS_JUDGMENT         = 901044,
+    SPELL_LIGHTS_JUDGMENT         = 901044, // 3 sec mark on an enemy
     SPELL_LIGHTS_JUDGMENT_STRIKE  = 901045,
     SPELL_DEMONBANE               = 901048,
+    SPELL_LIGHTS_JUDGMENT_IMPACT  = 901049, // the strike's look on the marked enemy
 };
 
 static constexpr int32 LIGHTS_RECKONING_PCT      = 10;    // percent of max health, as damage and as healing
-static constexpr uint32 LIGHTS_JUDGMENT_DELAY_MS = 3000;
 static constexpr uint32 LIGHTS_JUDGMENT_FULL_TARGETS = 8; // beyond this, each target takes sqrt(8 / targets)
 
 // Light's Reckoning: erupt with Light on death, harming enemies within 8 yd and healing allies.
@@ -45,52 +45,33 @@ public:
     }
 };
 
-// The strike, 3 sec after Light's Judgment: cast by an unseen trigger at the spot, so its look plays there,
-// on behalf of the player, who deals the damage.
-class LightsJudgmentStrikeEvent : public BasicEvent
+// 901044 - Light's Judgment: when the 3 sec mark runs out, strike the marked enemy and everyone within 10 yd of it.
+class spell_retail_racials_lights_judgment_aura : public AuraScript
 {
-public:
-    LightsJudgmentStrikeEvent(Creature* trigger, ObjectGuid caster) : _trigger(trigger), _caster(caster) { }
-
-    bool Execute(uint64 /*time*/, uint32 /*diff*/) override
-    {
-        _trigger->CastSpell(_trigger, SPELL_LIGHTS_JUDGMENT_STRIKE, true, nullptr, nullptr, _caster);
-        return true;
-    }
-
-private:
-    Creature* _trigger;
-    ObjectGuid _caster;
-};
-
-// 901044 - Light's Judgment: mark the spot for the strike.
-class spell_retail_racials_lights_judgment : public SpellScript
-{
-    PrepareSpellScript(spell_retail_racials_lights_judgment);
+    PrepareAuraScript(spell_retail_racials_lights_judgment_aura);
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_LIGHTS_JUDGMENT_STRIKE });
+        return ValidateSpellInfo({ SPELL_LIGHTS_JUDGMENT_STRIKE, SPELL_LIGHTS_JUDGMENT_IMPACT });
     }
 
-    void HandleDummy(SpellEffIndex /*effIndex*/)
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
+        if (GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
+            return;
+
         Unit* caster = GetCaster();
-        WorldLocation const* dest = GetExplTargetDest();
-        if (!caster || !dest)
+        Unit* target = GetTarget();
+        if (!caster || !target->IsAlive())
             return;
 
-        // The trigger outlives the strike by a second, so the strike's look can finish.
-        Creature* trigger = caster->SummonTrigger(dest->GetPositionX(), dest->GetPositionY(), dest->GetPositionZ(), 0.0f, LIGHTS_JUDGMENT_DELAY_MS + 1000, true);
-        if (!trigger)
-            return;
-
-        trigger->m_Events.AddEventAtOffset(new LightsJudgmentStrikeEvent(trigger, caster->GetGUID()), Milliseconds(LIGHTS_JUDGMENT_DELAY_MS));
+        caster->CastSpell(target, SPELL_LIGHTS_JUDGMENT_IMPACT, true);
+        caster->CastSpell(target, SPELL_LIGHTS_JUDGMENT_STRIKE, true);
     }
 
     void Register() override
     {
-        OnEffectHit += SpellEffectFn(spell_retail_racials_lights_judgment::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_retail_racials_lights_judgment_aura::HandleRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -112,7 +93,7 @@ class spell_retail_racials_lights_judgment_strike : public SpellScript
 
     void Register() override
     {
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_retail_racials_lights_judgment_strike::CountTargets, EFFECT_0, TARGET_UNIT_SRC_AREA_ENEMY);
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_retail_racials_lights_judgment_strike::CountTargets, EFFECT_0, TARGET_UNIT_DEST_AREA_ENEMY);
         OnEffectHitTarget += SpellEffectFn(spell_retail_racials_lights_judgment_strike::HandleDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
     }
 
@@ -139,7 +120,7 @@ public:
 void AddSC_racials_lightforged_draenei()
 {
     new player_retail_racials_lights_reckoning();
-    RegisterSpellScript(spell_retail_racials_lights_judgment);
+    RegisterSpellScript(spell_retail_racials_lights_judgment_aura);
     RegisterSpellScript(spell_retail_racials_lights_judgment_strike);
     new player_retail_racials_demonbane();
 }
