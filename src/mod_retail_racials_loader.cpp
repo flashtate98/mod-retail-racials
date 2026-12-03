@@ -2,9 +2,11 @@
 // Addmod_retail_racialsScripts(). Each race with scripted racials has its own file and register function.
 void AddSC_racials_maghar_orc();
 void AddSC_racials_kul_tiran();
+void AddSC_racials_highmountain_tauren();
 
 void Addmod_retail_racialsScripts()
 {
     AddSC_racials_maghar_orc();
     AddSC_racials_kul_tiran();
+    AddSC_racials_highmountain_tauren();
 }
