@@ -1,5 +1,5 @@
 /*
- * Pandaren racials (both factions; skill line 794, spells 901050-901053 plus Gourmand, 900100).
+ * Pandaren racials (both factions; skill line 795, spells 901050-901053 plus Gourmand, 900100).
  *
  * Quaking Palm and Gourmand are spell data. Bouncy, Epicurean and Inner Peace are markers that the scripts below
  * look for.

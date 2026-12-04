@@ -21,7 +21,7 @@ Racials use 901000 and up, ten IDs per race.
 | Highmountain Tauren (24) | 791 | 901020–901022 Bull Rush, 901023 Rugged Tenacity, 901024 Mountaineer, 901025 Pride of Ironhorn, 901026 Waste Not, Want Not |
 | Nightborne (14) | 792 | 901030 Arcane Pulse, 901031 Cantrips (Eldritch Grimoire: gameobject 901031, display 9625), 901032 Ancient History, 901033 Magical Affinity, 901034 Arcane Resistance |
 | Lightforged Draenei (19) | 793 | 901040 Holy Providence, 901041–901043 Light's Reckoning, 901044–901045 and 901049 Light's Judgment, 901046–901047 Forge of Light (anvil: gameobject 901046, display 9626; unseen forge: gameobject 901047), 901048 Demonbane |
-| Pandaren (15, 17) | 794 | 901050 Quaking Palm, 901051 Bouncy, 901052 Epicurean, 901053 Inner Peace, 900100 Gourmand |
+| Pandaren (15, 17) | 795 | 901050 Quaking Palm, 901051 Bouncy, 901052 Epicurean, 901053 Inner Peace, 900100 Gourmand |
 
 ## Installing
 
