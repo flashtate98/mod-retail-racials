@@ -8,7 +8,7 @@ A `playercreateinfo_skills` row gives each race its skill line; the core grants 
 existing characters and bots pick up new racials on their next login. This module holds the scripts for the racials
 that data alone can't express: one `.cpp` per race in `src/` (only for races that need a script), each with its own
 `AddSC_racials_<race>()` called from `src/mod_retail_racials_loader.cpp`, and one SQL file per race in
-`data/sql/db-world`.
+`data/sql/db-world` (plus `data/sql/db-characters` for a race that keeps something per character).
 
 ## Spell IDs
 
@@ -24,10 +24,12 @@ Racials use 901000 and up, ten IDs per race.
 | Pandaren (15, 17) | 795 | 901050 Quaking Palm, 901051 Bouncy, 901052 Epicurean, 901053 Inner Peace, 900100 Gourmand |
 | The original ten races | their own racial lines | 901060 No Place Like Home (Human), 901061 Might of the Mountain (Dwarf), 901062 Brawn (Tauren), 901063–901065 Touch of Elune (Night Elf), 901066 Nimble Fingers (Gnome), 901067–901068 Touch of the Grave (Forsaken), 901069 Arcane Acuity (Blood Elf) |
 | Void Elf (12) | 796 | 901070–901072 Spatial Rift, 901073–901074 Entropic Embrace, 901075 Preternatural Calm, 901076 Chill of Night, 901077 Ethereal Connection |
+| Dark Iron Dwarf (28) | 797 | 901080 Mole Machine (summoned machine: gameobject 901080; drill sites to discover: gameobject 901081, placed with `.gobject add 901081`), 901081–901084 Fireblood, 901085 and 901089 Mass Production, 901086 Forged in Flames, 901087–901088 Dungeon Delver |
 
 ## Installing
 
 1. Put this folder in the server's `modules` folder and rebuild.
-2. Run each race's file in `data/sql/db-world` on the world database.
+2. Run each race's file in `data/sql/db-world` on the world database, and each file in `data/sql/db-characters` on the
+   characters database.
 
 The folder must be named `mod-retail-racials`: the core derives the loader's function name from it.

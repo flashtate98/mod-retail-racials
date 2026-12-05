@@ -7,6 +7,7 @@ void AddSC_racials_lightforged_draenei();
 void AddSC_racials_pandaren();
 void AddSC_racials_vanilla_races();
 void AddSC_racials_void_elf();
+void AddSC_racials_dark_iron_dwarf();
 
 void Addmod_retail_racialsScripts()
 {
@@ -17,4 +18,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_pandaren();
     AddSC_racials_vanilla_races();
     AddSC_racials_void_elf();
+    AddSC_racials_dark_iron_dwarf();
 }
