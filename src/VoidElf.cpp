@@ -20,6 +20,7 @@ enum VoidElfRacialSpells
 };
 
 static constexpr uint32 SPATIAL_RIFT_TELEPORT_KIT = 991130; // SpellVisualKit: SpellCastOmni (54) as the player comes out of the rift
+static constexpr Milliseconds SPATIAL_RIFT_TELEPORT_ANIM_DELAY = 300ms;
 static constexpr float SPATIAL_RIFT_RANGE = 30.0f;
 static constexpr float SPATIAL_RIFT_SPEED_RATE = 3.0f;      // the marker flies at 3x run speed (about 21 yd/s)
 static constexpr uint32 SPATIAL_RIFT_MARKER_MS = 9000;      // outlives the 8 sec rift
@@ -67,7 +68,9 @@ class spell_retail_racials_spatial_rift : public SpellScript
             if (Creature* marker = ObjectAccessor::GetCreature(*caster, state->marker))
             {
                 caster->NearTeleportTo(marker->GetPositionX(), marker->GetPositionY(), marker->GetPositionZ(), caster->GetOrientation());
-                caster->SendPlaySpellVisual(SPATIAL_RIFT_TELEPORT_KIT);
+                // Sent a moment later: played in the same tick, the teleport resets the player's animation and drops it.
+                caster->m_Events.AddEventAtOffset([caster] { caster->SendPlaySpellVisual(SPATIAL_RIFT_TELEPORT_KIT); },
+                    SPATIAL_RIFT_TELEPORT_ANIM_DELAY);
             }
             state->wentThrough = true;
             caster->RemoveAurasDueToSpell(SPELL_SPATIAL_RIFT_OPEN);
