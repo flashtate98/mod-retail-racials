@@ -5,6 +5,7 @@ void AddSC_racials_kul_tiran();
 void AddSC_racials_highmountain_tauren();
 void AddSC_racials_lightforged_draenei();
 void AddSC_racials_pandaren();
+void AddSC_racials_vanilla_races();
 
 void Addmod_retail_racialsScripts()
 {
@@ -13,4 +14,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_highmountain_tauren();
     AddSC_racials_lightforged_draenei();
     AddSC_racials_pandaren();
+    AddSC_racials_vanilla_races();
 }
