@@ -23,6 +23,7 @@ Racials use 901000 and up, ten IDs per race.
 | Lightforged Draenei (19) | 793 | 901040 Holy Providence, 901041–901043 Light's Reckoning, 901044–901045 and 901049 Light's Judgment, 901046–901047 Forge of Light (anvil: gameobject 901046, display 9626; unseen forge: gameobject 901047), 901048 Demonbane |
 | Pandaren (15, 17) | 795 | 901050 Quaking Palm, 901051 Bouncy, 901052 Epicurean, 901053 Inner Peace, 900100 Gourmand |
 | The original ten races | their own racial lines | 901060 No Place Like Home (Human), 901061 Might of the Mountain (Dwarf), 901062 Brawn (Tauren), 901063–901065 Touch of Elune (Night Elf), 901066 Nimble Fingers (Gnome), 901067–901068 Touch of the Grave (Forsaken), 901069 Arcane Acuity (Blood Elf) |
+| Void Elf (12) | 796 | 901070–901072 Spatial Rift, 901073–901074 Entropic Embrace, 901075 Preternatural Calm, 901076 Chill of Night, 901077 Ethereal Connection |
 
 ## Installing
 

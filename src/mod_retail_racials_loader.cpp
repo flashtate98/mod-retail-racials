@@ -6,6 +6,7 @@ void AddSC_racials_highmountain_tauren();
 void AddSC_racials_lightforged_draenei();
 void AddSC_racials_pandaren();
 void AddSC_racials_vanilla_races();
+void AddSC_racials_void_elf();
 
 void Addmod_retail_racialsScripts()
 {
@@ -15,4 +16,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_lightforged_draenei();
     AddSC_racials_pandaren();
     AddSC_racials_vanilla_races();
+    AddSC_racials_void_elf();
 }
