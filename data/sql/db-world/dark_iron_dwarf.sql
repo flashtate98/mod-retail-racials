@@ -28,4 +28,4 @@ INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`,
 -- What the mole machine says when it asks where to go.
 DELETE FROM `npc_text` WHERE `ID` = 901080;
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
-(901080, 'The mole machine rumbles, its drill already turning. Where to?', 1);
+(901080, 'This console stands before steaming rubble.  The sounds of an engine can be heard below.', 1);
