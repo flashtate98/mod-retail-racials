@@ -20,7 +20,8 @@ INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`
 (901091, 0.429, 0, 0.5, 0, 'Goblin - Rocket Barrage');
 
 -- Gobber (901090): Booty Bay's banker Viznik Goldgrubber (2625), renamed, friendly to everyone, can't be attacked,
--- and nothing but a banker: clicking him opens your bank. Same look (display 7160) until Retail's hobgoblin is in.
+-- and nothing but a banker: clicking him opens your bank. Retail's hobgoblin: display 60243 (creature\hobgoblin2,
+-- red, in his pants and bracers).
 DELETE FROM `creature_template` WHERE `entry` = 901090;
 DROP TEMPORARY TABLE IF EXISTS `tmp_retail_racials_gobber`;
 CREATE TEMPORARY TABLE `tmp_retail_racials_gobber` SELECT * FROM `creature_template` WHERE `entry` = 2625;
@@ -31,4 +32,4 @@ DROP TEMPORARY TABLE `tmp_retail_racials_gobber`;
 
 DELETE FROM `creature_template_model` WHERE `CreatureID` = 901090;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
-(901090, 0, 7160, 1, 1, 12340);
+(901090, 0, 60243, 1, 1, 12340);
