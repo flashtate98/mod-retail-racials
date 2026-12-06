@@ -51,6 +51,8 @@ enum DarkIronDwarfRacials
     SPELL_MOLE_MACHINE_HIDE     = 47521,
     SPELL_MOLE_MACHINE_LAND     = 47676,
 
+    MODEL_INVISIBLE             = 11686,  // the invisible stalker's
+
     GO_MOLE_MACHINE             = 901080, // the one Mole Machine summons, and the one you come out of
     GO_MOLE_MACHINE_DORMANT     = 901081, // a destination, placed in the world
     NPC_TEXT_MOLE_MACHINE       = 901080,
@@ -66,6 +68,7 @@ static constexpr float MOLE_MACHINE_FOLLOW_RANGE = 40.0f;   // group members thi
 static constexpr Milliseconds MOLE_MACHINE_BURROW = 2000ms; // in the machine, until the loading screen
 static constexpr Milliseconds MOLE_MACHINE_STEP_OUT = 2500ms; // after it bursts out, until you step out
 static constexpr Milliseconds MOLE_MACHINE_CLOSE = 4500ms;  // after it bursts out, until it goes back under
+static constexpr float MOLE_MACHINE_RUN_OUT = 5.0f;         // you run this far out of it
 
 // ---------------------------------------------------------------------------------------------------------------
 // Mole Machine
@@ -161,29 +164,46 @@ static void RegisterMoleMachine(GameObject* machine, MoleMachine const& state)
     s_moleMachines[machine->GetGUID()] = state;
 }
 
-// Arrival: a machine bursts out of the ground where you stand, you step out of it, and it goes back under. Waits
-// until you're in the world at the destination (a loading screen holds your events back).
+// Inside the machine you're out of sight (your own camera included: an invisible model) and can't move.
+static void MoleMachineHide(Player* player)
+{
+    if (!player->HasAura(SPELL_MOLE_MACHINE_HIDE))
+        player->CastSpell(player, SPELL_MOLE_MACHINE_HIDE, true);
+    player->SetDisplayId(MODEL_INVISIBLE);
+}
+
+static void MoleMachineReveal(Player* player)
+{
+    player->RemoveAurasDueToSpell(SPELL_MOLE_MACHINE_HIDE);
+    player->RestoreDisplayId();
+}
+
+// Arrival, as soon as you're in the world at the destination (a loading screen holds your events back): still
+// hidden, a machine bursts out of the ground around you; you run out of it, and it goes back under.
 static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint32 tries)
 {
     player->m_Events.AddEventAtOffset([player, dest, tries]
     {
         if (!player->IsInWorld() || player->GetMapId() != dest.map || player->GetExactDist2d(dest.x, dest.y) > 30.0f)
         {
-            if (tries < 40)
+            if (tries < 80)
                 MoleMachineArrive(player, dest, tries + 1);
             else
-                player->RemoveAurasDueToSpell(SPELL_MOLE_MACHINE_HIDE);
+                MoleMachineReveal(player);
             return;
         }
 
+        MoleMachineHide(player);
         GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, player->GetPositionX(), player->GetPositionY(),
-            player->GetPositionZ(), player->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, 30);
+            player->GetPositionZ(), dest.o, 0.0f, 0.0f, 0.0f, 0.0f, 30);
         ObjectGuid machineGuid = machine ? machine->GetGUID() : ObjectGuid::Empty;
 
-        player->m_Events.AddEventAtOffset([player]
+        player->m_Events.AddEventAtOffset([player, dest]
         {
-            player->RemoveAurasDueToSpell(SPELL_MOLE_MACHINE_HIDE);
-            player->CastSpell(player, SPELL_MOLE_MACHINE_LAND, true);
+            MoleMachineReveal(player);
+            player->SetFacingTo(dest.o);
+            Position out = player->GetNearPosition(MOLE_MACHINE_RUN_OUT, 0.0f);
+            player->GetMotionMaster()->MovePoint(0, out.GetPositionX(), out.GetPositionY(), out.GetPositionZ());
         }, MOLE_MACHINE_STEP_OUT);
 
         player->m_Events.AddEventAtOffset([player, machineGuid]
@@ -191,13 +211,13 @@ static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint3
             if (GameObject* machine = ObjectAccessor::GetGameObject(*player, machineGuid))
                 machine->DespawnOrUnsummon();
         }, MOLE_MACHINE_CLOSE);
-    }, 500ms);
+    }, tries ? 250ms : 0ms);
 }
 
 // Departure: into the machine, a moment for it to burrow, then the loading screen.
 static void MoleMachineTravel(Player* player, MoleMachineDestination const& dest)
 {
-    player->CastSpell(player, SPELL_MOLE_MACHINE_HIDE, true);
+    MoleMachineHide(player);
     player->m_Events.AddEventAtOffset([player, dest]
     {
         player->TeleportTo(dest.map, dest.x, dest.y, dest.z, dest.o);
@@ -216,7 +236,7 @@ static void MoleMachineShowContinents(Player* player, GameObject* machine)
 
     ClearGossipMenuFor(player);
     for (uint32 mapId : maps)
-        AddGossipItemFor(player, GOSSIP_ICON_TAXI, ContinentName(mapId, locale), GOSSIP_SENDER_CONTINENT, mapId);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, ContinentName(mapId, locale), GOSSIP_SENDER_CONTINENT, mapId);
     SendGossipMenuFor(player, NPC_TEXT_MOLE_MACHINE, machine->GetGUID());
 }
 
@@ -234,12 +254,13 @@ static void MoleMachineShowDestinations(Player* player, GameObject* machine, uin
 
     ClearGossipMenuFor(player);
     for (MoleMachineDestination const& dest : list)
-        AddGossipItemFor(player, GOSSIP_ICON_TAXI, dest.name, GOSSIP_SENDER_DESTINATION, dest.site);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, dest.name, GOSSIP_SENDER_DESTINATION, dest.site);
     SendGossipMenuFor(player, NPC_TEXT_MOLE_MACHINE, machine->GetGUID());
 }
 
 // 901080 - Mole Machine: not in instances or battlegrounds, and only once you've unlocked somewhere to go. When the
-// cast finishes, a mole machine bursts up in front of you and asks where to.
+// cast finishes, a mole machine bursts up in front of you; click it to pick where to go. (Its menu uses chat icons:
+// the client picks a lone option with any other icon by itself.)
 class spell_retail_racials_mole_machine : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_mole_machine);
@@ -281,7 +302,6 @@ class spell_retail_racials_mole_machine : public SpellScript
         state.expires = GameTime::GetGameTime() + MOLE_MACHINE_DURATION;
         RegisterMoleMachine(machine, state);
 
-        MoleMachineShowContinents(player, machine);
     }
 
     void Register() override
