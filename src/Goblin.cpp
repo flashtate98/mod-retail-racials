@@ -6,10 +6,10 @@
  */
 
 #include "RetailRacials.h"
-#include "MotionMaster.h"
 #include "TemporarySummon.h"
 #include "WorldSession.h"
 #include <algorithm>
+#include <cmath>
 
 enum GoblinRacials
 {
@@ -22,9 +22,9 @@ enum GoblinRacials
 
 static constexpr Milliseconds GOBBER_DURATION = 60s;
 static constexpr float GOBBER_DISTANCE = 2.0f;          // he turns up this far in front of you
-static constexpr float ROCKET_JUMP_DISTANCE = 20.0f;
-static constexpr float ROCKET_JUMP_SPEED_Z = 7.5f;     // Retail's: as high as a jump goes, it's about 1.5 yards
-static constexpr float JUMP_GRAVITY = 19.291105f;      // Movement::gravity
+static constexpr float ROCKET_JUMP_SPEED_XY = 8.0f;    // with the height's 1.35 sec in the air, about 11 yards forward
+static constexpr float ROCKET_JUMP_SPEED_Z = 13.0f;    // up about 4.4 yards
+static constexpr Milliseconds ROCKET_JUMP_FLAMES = 500ms;
 static constexpr float BEST_DEALS_DISCOUNT = 0.8f;     // Exalted's 20%
 
 // 901090 - Pack Hobgoblin: Gobber comes for 1 min, facing you, and opens your bank.
@@ -53,7 +53,8 @@ class spell_retail_racials_pack_hobgoblin : public SpellScript
     }
 };
 
-// 901092 - Rocket Jump: 20 yards forward, or up to whatever is in the way.
+// 901092 - Rocket Jump: your rocket belt throws you up and forward, from wherever you are (a knockback: the client
+// flies you, mid-jump too). Its flames are the state of the spell's second effect, an aura taken off half a second in.
 class spell_retail_racials_rocket_jump : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_rocket_jump);
@@ -64,14 +65,15 @@ class spell_retail_racials_rocket_jump : public SpellScript
         if (!caster)
             return;
 
-        Position dest = caster->GetFirstCollisionPosition(ROCKET_JUMP_DISTANCE, 0.0f);
-        float dist = caster->GetExactDist2d(dest.GetPositionX(), dest.GetPositionY());
-        if (dist < 1.0f)
-            return;
+        // Knocked back from a point just behind you: forward
+        float o = caster->GetOrientation();
+        caster->KnockbackFrom(caster->GetPositionX() - std::cos(o), caster->GetPositionY() - std::sin(o),
+            ROCKET_JUMP_SPEED_XY, ROCKET_JUMP_SPEED_Z);
 
-        // Up and back down in 2 * speedZ / gravity seconds, covering the distance meanwhile
-        float speedXY = dist * JUMP_GRAVITY / (2.0f * ROCKET_JUMP_SPEED_Z);
-        caster->GetMotionMaster()->MoveJump(dest, speedXY, ROCKET_JUMP_SPEED_Z);
+        caster->m_Events.AddEventAtOffset([caster]
+        {
+            caster->RemoveAurasDueToSpell(SPELL_ROCKET_JUMP);
+        }, ROCKET_JUMP_FLAMES);
     }
 
     void Register() override
