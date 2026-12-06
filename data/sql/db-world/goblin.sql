@@ -33,3 +33,9 @@ DROP TEMPORARY TABLE `tmp_retail_racials_gobber`;
 DELETE FROM `creature_template_model` WHERE `CreatureID` = 901090;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
 (901090, 0, 60243, 1, 1, 12340);
+
+-- The server needs every display's size: without this row it refuses to load Gobber at all. A big hobgoblin, so a
+-- wider reach than the goblin banker's.
+DELETE FROM `creature_model_info` WHERE `DisplayID` = 60243;
+INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`, `VerifiedBuild`) VALUES
+(60243, 0.6, 1.5, 0, 0, 12340);
