@@ -25,6 +25,7 @@ Racials use 901000 and up, ten IDs per race.
 | The original ten races | their own racial lines | 901060 No Place Like Home (Human), 901061 Might of the Mountain (Dwarf), 901062 Brawn (Tauren), 901063–901065 Touch of Elune (Night Elf), 901066 Nimble Fingers (Gnome), 901067–901068 Touch of the Grave (Forsaken), 901069 Arcane Acuity (Blood Elf) |
 | Void Elf (12) | 796 | 901070–901072 Spatial Rift, 901073–901074 Entropic Embrace, 901075 Preternatural Calm, 901076 Chill of Night, 901077 Ethereal Connection |
 | Dark Iron Dwarf (28) | 797 | 901080 Mole Machine (summoned and arrival machine: gameobject 901080, display 9628; dormant machines to unlock: gameobject 901081, display 9627, placed with `.gobject add 901081`), 901081–901084 Fireblood, 901085 and 901089 Mass Production, 901086 Forged in Flames, 901087–901088 Dungeon Delver |
+| Goblin (9) | 798 | 901090 Pack Hobgoblin (Gobber: creature 901090), 901091 Rocket Barrage, 901092 Rocket Jump, 901093 Time is Money, 901094 Better Living Through Chemistry, 901095 Best Deals Anywhere |
 
 ## Installing
 
