@@ -52,6 +52,7 @@ enum DarkIronDwarfRacials
     SPELL_MOLE_MACHINE_LAND     = 47676,
 
     MODEL_INVISIBLE             = 11686,  // the invisible stalker's
+    KIT_MOLE_MACHINE_SHAKE      = 8423,   // Brewfest's mole machine: the ground shakes as one comes up
 
     GO_MOLE_MACHINE             = 901080, // the one Mole Machine summons, and the one you come out of
     GO_MOLE_MACHINE_DORMANT     = 901081, // a destination, placed in the world
@@ -68,7 +69,7 @@ static constexpr float MOLE_MACHINE_FOLLOW_RANGE = 40.0f;   // group members thi
 static constexpr Milliseconds MOLE_MACHINE_BURROW = 2000ms; // in the machine, until the loading screen
 static constexpr Milliseconds MOLE_MACHINE_STEP_OUT = 2500ms; // after it bursts out, until you step out
 static constexpr Milliseconds MOLE_MACHINE_CLOSE = 4500ms;  // after it bursts out, until it goes back under
-static constexpr float MOLE_MACHINE_RUN_OUT = 5.0f;         // you run this far out of it
+static constexpr float MOLE_MACHINE_RUN_OUT = 4.0f;         // you run this far out of it
 
 // ---------------------------------------------------------------------------------------------------------------
 // Mole Machine
@@ -197,13 +198,17 @@ static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint3
         GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, player->GetPositionX(), player->GetPositionY(),
             player->GetPositionZ(), dest.o, 0.0f, 0.0f, 0.0f, 0.0f, 30);
         ObjectGuid machineGuid = machine ? machine->GetGUID() : ObjectGuid::Empty;
+        player->SendPlaySpellVisual(KIT_MOLE_MACHINE_SHAKE);
 
         player->m_Events.AddEventAtOffset([player, dest]
         {
             MoleMachineReveal(player);
             player->SetFacingTo(dest.o);
-            Position out = player->GetNearPosition(MOLE_MACHINE_RUN_OUT, 0.0f);
-            player->GetMotionMaster()->MovePoint(0, out.GetPositionX(), out.GetPositionY(), out.GetPositionZ());
+            // Straight out, stopping short of anything in the way (no path: a path finder would happily take you
+            // round the railing into the forge)
+            Position out = player->GetFirstCollisionPosition(MOLE_MACHINE_RUN_OUT, 0.0f);
+            player->GetMotionMaster()->MovePoint(0, out.GetPositionX(), out.GetPositionY(), out.GetPositionZ(),
+                FORCED_MOVEMENT_NONE, 0.0f, dest.o, false);
         }, MOLE_MACHINE_STEP_OUT);
 
         player->m_Events.AddEventAtOffset([player, machineGuid]
@@ -296,6 +301,8 @@ class spell_retail_racials_mole_machine : public SpellScript
             uint32(MOLE_MACHINE_DURATION.count()));
         if (!machine)
             return;
+
+        player->SendPlaySpellVisual(KIT_MOLE_MACHINE_SHAKE);
 
         MoleMachine state;
         state.owner = player->GetGUID();
