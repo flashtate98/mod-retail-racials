@@ -22,8 +22,8 @@ enum GoblinRacials
 
 static constexpr Milliseconds GOBBER_DURATION = 60s;
 static constexpr float GOBBER_DISTANCE = 2.0f;          // he turns up this far in front of you
-static constexpr float ROCKET_JUMP_SPEED_XY = 8.0f;    // with the height's 1.35 sec in the air, about 11 yards forward
-static constexpr float ROCKET_JUMP_SPEED_Z = 13.0f;    // up about 4.4 yards
+static constexpr float ROCKET_JUMP_SPEED_XY = 12.0f;   // with the height's 1.15 sec in the air, about 14 yards forward
+static constexpr float ROCKET_JUMP_SPEED_Z = 11.0f;    // up about 3.1 yards
 static constexpr Milliseconds ROCKET_JUMP_FLAMES = 500ms;
 static constexpr float BEST_DEALS_DISCOUNT = 0.8f;     // Exalted's 20%
 
