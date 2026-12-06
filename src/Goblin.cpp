@@ -6,6 +6,7 @@
  */
 
 #include "RetailRacials.h"
+#include "MotionMaster.h"
 #include "TemporarySummon.h"
 #include "WorldSession.h"
 #include <algorithm>
@@ -22,12 +23,14 @@ enum GoblinRacials
 
 static constexpr Milliseconds GOBBER_DURATION = 60s;
 static constexpr float GOBBER_DISTANCE = 2.0f;          // he turns up this far in front of you
+static constexpr float GOBBER_FOLLOW_DISTANCE = 2.0f;
+static constexpr float GOBBER_FOLLOW_ANGLE = float(M_PI) * 0.75f; // behind you, off your left shoulder
 static constexpr float ROCKET_JUMP_SPEED_XY = 12.0f;   // with the height's 1.15 sec in the air, about 14 yards forward
 static constexpr float ROCKET_JUMP_SPEED_Z = 11.0f;    // up about 3.1 yards
 static constexpr Milliseconds ROCKET_JUMP_FLAMES = 500ms;
 static constexpr float BEST_DEALS_DISCOUNT = 0.8f;     // Exalted's 20%
 
-// 901090 - Pack Hobgoblin: Gobber comes for 1 min, facing you, and opens your bank.
+// 901090 - Pack Hobgoblin: Gobber comes for 1 min and follows you around; click him for your bank.
 class spell_retail_racials_pack_hobgoblin : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_pack_hobgoblin);
@@ -43,7 +46,7 @@ class spell_retail_racials_pack_hobgoblin : public SpellScript
         if (TempSummon* gobber = player->SummonCreature(NPC_GOBBER, pos, TEMPSUMMON_TIMED_DESPAWN, uint32(GOBBER_DURATION.count())))
         {
             gobber->SetLevel(player->GetLevel());
-            player->GetSession()->SendShowBank(gobber->GetGUID());
+            gobber->GetMotionMaster()->MoveFollow(player, GOBBER_FOLLOW_DISTANCE, GOBBER_FOLLOW_ANGLE);
         }
     }
 
