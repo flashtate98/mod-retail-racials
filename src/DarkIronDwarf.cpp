@@ -203,10 +203,10 @@ static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint3
         player->m_Events.AddEventAtOffset([player, dest]
         {
             MoleMachineReveal(player);
-            player->SetFacingTo(dest.o);
-            // Straight out, stopping short of anything in the way (no path: a path finder would happily take you
-            // round the railing into the forge)
-            Position out = player->GetFirstCollisionPosition(MOLE_MACHINE_RUN_OUT, 0.0f);
+            // Straight out the way the dormant machine faces, stopping short of anything in the way (no path: a path
+            // finder would happily take you round the railing into the forge). The angle is from the way you face,
+            // which after the loading screen can be your camera's, not the one you were sent with.
+            Position out = player->GetFirstCollisionPosition(MOLE_MACHINE_RUN_OUT, dest.o - player->GetOrientation());
             player->GetMotionMaster()->MovePoint(0, out.GetPositionX(), out.GetPositionY(), out.GetPositionZ(),
                 FORCED_MOVEMENT_NONE, 0.0f, dest.o, false);
         }, MOLE_MACHINE_STEP_OUT);
