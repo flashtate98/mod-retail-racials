@@ -4,9 +4,13 @@
  * Forged in Flames is spell data. Mole Machine, Fireblood, Mass Production's speed and Dungeon Delver are scripted
  * here.
  *
- * Mole Machine destinations are drill sites placed in the world (gameobject 901081, ".gobject add 901081"). A Dark
- * Iron discovers one by clicking it, and each spawned site is one destination, named after the area it stands in.
- * Discoveries are kept per character in the characters database.
+ * Mole Machine destinations are dormant mole machines placed in the world (gameobject 901081,
+ * ".gobject add 901081"). A Dark Iron unlocks one by clicking it; it stays in view until they leave the zone, and
+ * after that they no longer see it. Each placed machine is one destination, named after the area it stands in, and
+ * listed under its continent. Unlocks are kept per character in the characters database.
+ *
+ * Travelling: you climb into the summoned machine (hidden and rooted), it burrows, and you load in where you're
+ * going; there a machine bursts out of the ground, you step out, and it goes back under.
  */
 
 #include "RetailRacials.h"
@@ -14,15 +18,18 @@
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "GameObject.h"
+#include "GameObjectAI.h"
 #include "GameTime.h"
 #include "Group.h"
 #include "MapMgr.h"
+#include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "ScriptedGossip.h"
 #include "SpellAuraEffects.h"
 #include "SpellMgr.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <mutex>
 #include <set>
 #include <unordered_map>
@@ -40,22 +47,36 @@ enum DarkIronDwarfRacials
     SPELL_DUNGEON_DELVER_SPEED  = 901088,
     SPELL_MASS_PRODUCTION_SPEED = 901089, // -10% cast time on every spell: only on while a Blacksmithing recipe starts
 
-    GO_MOLE_MACHINE             = 901080, // the one Mole Machine summons
-    GO_MOLE_MACHINE_DRILL_SITE  = 901081, // a destination, placed in the world
+    // Brewfest's mole machine spells: hidden (stealth) and rooted inside the machine; the landing animation stepping out
+    SPELL_MOLE_MACHINE_HIDE     = 47521,
+    SPELL_MOLE_MACHINE_LAND     = 47676,
+
+    GO_MOLE_MACHINE             = 901080, // the one Mole Machine summons, and the one you come out of
+    GO_MOLE_MACHINE_DORMANT     = 901081, // a destination, placed in the world
     NPC_TEXT_MOLE_MACHINE       = 901080,
+
+    GOSSIP_SENDER_CONTINENT     = 1,      // action: map id
+    GOSSIP_SENDER_DESTINATION   = 2,      // action: dormant machine spawn id
 };
 
 static constexpr Seconds MOLE_MACHINE_DURATION = 180s;
-static constexpr float MOLE_MACHINE_DISTANCE = 3.0f;    // summoned this far in front of you
-static constexpr float MOLE_MACHINE_LANDING = 3.0f;     // you come up this far in front of a drill site
+static constexpr float MOLE_MACHINE_DISTANCE = 3.0f;        // summoned this far in front of you
+static constexpr float MOLE_MACHINE_LANDING = 4.0f;         // you come up this far in front of a dormant machine
+static constexpr float MOLE_MACHINE_FOLLOW_RANGE = 40.0f;   // group members this close can follow you through it
+static constexpr Milliseconds MOLE_MACHINE_BURROW = 2000ms; // in the machine, until the loading screen
+static constexpr Milliseconds MOLE_MACHINE_STEP_OUT = 2500ms; // after it bursts out, until you step out
+static constexpr Milliseconds MOLE_MACHINE_CLOSE = 4500ms;  // after it bursts out, until it goes back under
 
 // ---------------------------------------------------------------------------------------------------------------
 // Mole Machine
 
-// A character's discovered drill sites (gameobject spawn ids), read from the database the first time they're needed.
+// A character's unlocked dormant machines (gameobject spawn ids), read from the database the first time they're
+// needed. Those unlocked in the current zone stay in view until the character leaves it.
 struct MoleMachineDiscoveries : public DataMap::Base
 {
     std::set<ObjectGuid::LowType> sites;
+    std::set<ObjectGuid::LowType> stillVisible;
+    uint32 stillVisibleZone = 0;
     bool loaded = false;
 };
 
@@ -84,11 +105,11 @@ struct MoleMachineDestination
     std::string name;
 };
 
-// Where a drill site takes you: just in front of it, facing away from it. Its name is its area's.
+// Where a dormant machine takes you: just in front of it, facing away from it. Its name is its area's.
 static bool GetDestination(ObjectGuid::LowType site, LocaleConstant locale, MoleMachineDestination& dest)
 {
     GameObjectData const* data = sObjectMgr->GetGameObjectData(site);
-    if (!data || data->id != GO_MOLE_MACHINE_DRILL_SITE)
+    if (!data || data->id != GO_MOLE_MACHINE_DORMANT)
         return false;
 
     dest.site = site;
@@ -114,6 +135,12 @@ static bool GetDestination(ObjectGuid::LowType site, LocaleConstant locale, Mole
     return true;
 }
 
+static std::string ContinentName(uint32 mapId, LocaleConstant locale)
+{
+    MapEntry const* map = sMapStore.LookupEntry(mapId);
+    return map && map->name[locale] && *map->name[locale] ? map->name[locale] : "Unknown";
+}
+
 // The summoned mole machines: whose each is, and where its owner went (0 until they pick), so their group can follow.
 struct MoleMachine
 {
@@ -125,31 +152,94 @@ struct MoleMachine
 static std::mutex s_moleMachinesLock;
 static std::unordered_map<ObjectGuid, MoleMachine> s_moleMachines;
 
-static void MoleMachineTravel(Player* player, MoleMachineDestination const& dest)
+static void RegisterMoleMachine(GameObject* machine, MoleMachine const& state)
 {
-    player->TeleportTo(dest.map, dest.x, dest.y, dest.z, dest.o);
+    std::lock_guard<std::mutex> guard(s_moleMachinesLock);
+    Seconds now = GameTime::GetGameTime();
+    for (auto itr = s_moleMachines.begin(); itr != s_moleMachines.end();)
+        itr = itr->second.expires <= now ? s_moleMachines.erase(itr) : std::next(itr);
+    s_moleMachines[machine->GetGUID()] = state;
 }
 
-static void MoleMachineShowDestinations(Player* player, GameObject* machine)
+// Arrival: a machine bursts out of the ground where you stand, you step out of it, and it goes back under. Waits
+// until you're in the world at the destination (a loading screen holds your events back).
+static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint32 tries)
+{
+    player->m_Events.AddEventAtOffset([player, dest, tries]
+    {
+        if (!player->IsInWorld() || player->GetMapId() != dest.map || player->GetExactDist2d(dest.x, dest.y) > 30.0f)
+        {
+            if (tries < 40)
+                MoleMachineArrive(player, dest, tries + 1);
+            else
+                player->RemoveAurasDueToSpell(SPELL_MOLE_MACHINE_HIDE);
+            return;
+        }
+
+        GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, player->GetPositionX(), player->GetPositionY(),
+            player->GetPositionZ(), player->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, 30);
+        ObjectGuid machineGuid = machine ? machine->GetGUID() : ObjectGuid::Empty;
+
+        player->m_Events.AddEventAtOffset([player]
+        {
+            player->RemoveAurasDueToSpell(SPELL_MOLE_MACHINE_HIDE);
+            player->CastSpell(player, SPELL_MOLE_MACHINE_LAND, true);
+        }, MOLE_MACHINE_STEP_OUT);
+
+        player->m_Events.AddEventAtOffset([player, machineGuid]
+        {
+            if (GameObject* machine = ObjectAccessor::GetGameObject(*player, machineGuid))
+                machine->DespawnOrUnsummon();
+        }, MOLE_MACHINE_CLOSE);
+    }, 500ms);
+}
+
+// Departure: into the machine, a moment for it to burrow, then the loading screen.
+static void MoleMachineTravel(Player* player, MoleMachineDestination const& dest)
+{
+    player->CastSpell(player, SPELL_MOLE_MACHINE_HIDE, true);
+    player->m_Events.AddEventAtOffset([player, dest]
+    {
+        player->TeleportTo(dest.map, dest.x, dest.y, dest.z, dest.o);
+        MoleMachineArrive(player, dest, 0);
+    }, MOLE_MACHINE_BURROW);
+}
+
+// The menu: the continents you have unlocked destinations on, then a continent's destinations.
+static void MoleMachineShowContinents(Player* player, GameObject* machine)
+{
+    LocaleConstant locale = player->GetSession()->GetSessionDbcLocale();
+    std::set<uint32> maps;
+    for (ObjectGuid::LowType site : Discoveries(player)->sites)
+        if (GameObjectData const* data = sObjectMgr->GetGameObjectData(site))
+            maps.insert(data->mapid);
+
+    ClearGossipMenuFor(player);
+    for (uint32 mapId : maps)
+        AddGossipItemFor(player, GOSSIP_ICON_TAXI, ContinentName(mapId, locale), GOSSIP_SENDER_CONTINENT, mapId);
+    SendGossipMenuFor(player, NPC_TEXT_MOLE_MACHINE, machine->GetGUID());
+}
+
+static void MoleMachineShowDestinations(Player* player, GameObject* machine, uint32 mapId)
 {
     std::vector<MoleMachineDestination> list;
     LocaleConstant locale = player->GetSession()->GetSessionDbcLocale();
     for (ObjectGuid::LowType site : Discoveries(player)->sites)
     {
         MoleMachineDestination dest;
-        if (GetDestination(site, locale, dest))
+        if (GetDestination(site, locale, dest) && dest.map == mapId)
             list.push_back(dest);
     }
     std::sort(list.begin(), list.end(), [](MoleMachineDestination const& a, MoleMachineDestination const& b) { return a.name < b.name; });
 
     ClearGossipMenuFor(player);
     for (MoleMachineDestination const& dest : list)
-        AddGossipItemFor(player, GOSSIP_ICON_TAXI, dest.name, GOSSIP_SENDER_MAIN, dest.site);
+        AddGossipItemFor(player, GOSSIP_ICON_TAXI, dest.name, GOSSIP_SENDER_DESTINATION, dest.site);
     SendGossipMenuFor(player, NPC_TEXT_MOLE_MACHINE, machine->GetGUID());
 }
 
-// 901080 - Mole Machine: not in instances or battlegrounds, and only once you've found somewhere to go. When the cast
-// finishes, a mole machine comes up in front of you and asks where to.
+// 901080 - Mole Machine: not in instances or battlegrounds, and only once you've unlocked somewhere to go. When the
+// cast finishes, a mole machine bursts up in front of you and asks where to.
 class spell_retail_racials_mole_machine : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_mole_machine);
@@ -165,7 +255,7 @@ class spell_retail_racials_mole_machine : public SpellScript
 
         if (Discoveries(player)->sites.empty())
         {
-            ChatHandler(player->GetSession()).SendSysMessage("You haven't discovered anywhere for your Mole Machine to go yet.");
+            ChatHandler(player->GetSession()).SendSysMessage("You haven't unlocked anywhere for your Mole Machine to go yet.");
             return SPELL_FAILED_DONT_REPORT;
         }
 
@@ -178,28 +268,20 @@ class spell_retail_racials_mole_machine : public SpellScript
         if (!player)
             return;
 
+        // Owned by you, so it bursts out of the ground (a gameobject with an owner plays its Spawn animation)
         Position pos = player->GetNearPosition(MOLE_MACHINE_DISTANCE, 0.0f);
-        pos.SetOrientation(Position::NormalizeOrientation(player->GetOrientation() + float(M_PI)));
-        GameObject* machine = player->GetMap()->SummonGameObject(GO_MOLE_MACHINE, pos, 0.0f, 0.0f, 0.0f, 0.0f,
+        GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
+            Position::NormalizeOrientation(player->GetOrientation() + float(M_PI)), 0.0f, 0.0f, 0.0f, 0.0f,
             uint32(MOLE_MACHINE_DURATION.count()));
         if (!machine)
             return;
 
-        machine->SetPhaseMask(player->GetPhaseMask(), true);
-        machine->DespawnOrUnsummon(std::chrono::duration_cast<Milliseconds>(MOLE_MACHINE_DURATION));
+        MoleMachine state;
+        state.owner = player->GetGUID();
+        state.expires = GameTime::GetGameTime() + MOLE_MACHINE_DURATION;
+        RegisterMoleMachine(machine, state);
 
-        {
-            std::lock_guard<std::mutex> guard(s_moleMachinesLock);
-            Seconds now = GameTime::GetGameTime();
-            for (auto itr = s_moleMachines.begin(); itr != s_moleMachines.end();)
-                itr = itr->second.expires <= now ? s_moleMachines.erase(itr) : std::next(itr);
-
-            MoleMachine& state = s_moleMachines[machine->GetGUID()];
-            state.owner = player->GetGUID();
-            state.expires = now + MOLE_MACHINE_DURATION;
-        }
-
-        MoleMachineShowDestinations(player, machine);
+        MoleMachineShowContinents(player, machine);
     }
 
     void Register() override
@@ -209,8 +291,8 @@ class spell_retail_racials_mole_machine : public SpellScript
     }
 };
 
-// 901080 (gameobject) - the summoned mole machine. Its owner picks a destination (again, if they closed the menu);
-// once they've gone, their group can click it to follow them there.
+// 901080 (gameobject) - the summoned mole machine. Its owner picks a continent and a destination (again, if they
+// closed the menu); once they've gone, their group can click it to follow them there.
 class go_retail_racials_mole_machine : public GameObjectScript
 {
 public:
@@ -229,7 +311,8 @@ public:
 
         if (player->GetGUID() == state.owner)
         {
-            MoleMachineShowDestinations(player, go);
+            if (!state.destination)
+                MoleMachineShowContinents(player, go);
             return true;
         }
 
@@ -244,29 +327,56 @@ public:
         return true;
     }
 
-    bool OnGossipSelect(Player* player, GameObject* go, uint32 /*sender*/, uint32 action) override
+    bool OnGossipSelect(Player* player, GameObject* go, uint32 sender, uint32 action) override
     {
+        if (sender == GOSSIP_SENDER_CONTINENT)
+        {
+            MoleMachineShowDestinations(player, go, action);
+            return true;
+        }
+
         CloseGossipMenuFor(player);
 
         MoleMachineDestination dest;
-        if (!Discoveries(player)->sites.count(action) || !GetDestination(action, player->GetSession()->GetSessionDbcLocale(), dest))
+        if (sender != GOSSIP_SENDER_DESTINATION || !Discoveries(player)->sites.count(action)
+            || !GetDestination(action, player->GetSession()->GetSessionDbcLocale(), dest))
             return true;
 
+        MoleMachine state;
         {
             std::lock_guard<std::mutex> guard(s_moleMachinesLock);
             auto itr = s_moleMachines.find(go->GetGUID());
-            if (itr == s_moleMachines.end() || itr->second.owner != player->GetGUID())
+            if (itr == s_moleMachines.end() || itr->second.owner != player->GetGUID() || itr->second.destination)
                 return true;
             itr->second.destination = dest.site;
+            state = itr->second;
         }
 
+        // Group members close by can follow. The machine is yours, so it would leave with you: a copy of it (no owner)
+        // stays for them in its place. Otherwise it burrows with you inside.
+        std::vector<Player*> followers;
         if (Group* group = player->GetGroup())
-        {
-            std::string text = player->GetName() + " tunneled to " + dest.name + ". Click the mole machine to follow.";
             for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
                 if (Player* member = ref->GetSource())
-                    if (member != player && member->IsInMap(go) && member->IsWithinDist(go, 100.0f))
-                        ChatHandler(member->GetSession()).SendSysMessage(text);
+                    if (member != player && member->IsInMap(go) && member->IsWithinDist(go, MOLE_MACHINE_FOLLOW_RANGE))
+                        followers.push_back(member);
+
+        if (followers.empty())
+            go->DespawnOrUnsummon();
+        else
+        {
+            Seconds left = state.expires - GameTime::GetGameTime();
+            if (GameObject* stays = go->GetMap()->SummonGameObject(GO_MOLE_MACHINE, *go, 0.0f, 0.0f, 0.0f, 0.0f,
+                uint32(std::max<int64>(left.count(), 10))))
+            {
+                stays->SetPhaseMask(go->GetPhaseMask(), true);
+                RegisterMoleMachine(stays, state);
+                go->Delete();
+            }
+
+            std::string text = player->GetName() + " tunneled to " + dest.name + ". Click the mole machine to follow.";
+            for (Player* member : followers)
+                ChatHandler(member->GetSession()).SendSysMessage(text);
         }
 
         MoleMachineTravel(player, dest);
@@ -274,11 +384,32 @@ public:
     }
 };
 
-// 901081 (gameobject) - a Mole Machine drill site. Clicking one discovers it as a destination.
-class go_retail_racials_mole_machine_drill_site : public GameObjectScript
+// 901081 (gameobject) - a dormant mole machine. Clicking one unlocks it as a destination; it stays in view until you
+// leave the zone, and you don't see it after that.
+class go_retail_racials_mole_machine_dormant : public GameObjectScript
 {
 public:
-    go_retail_racials_mole_machine_drill_site() : GameObjectScript("go_retail_racials_mole_machine_drill_site") { }
+    go_retail_racials_mole_machine_dormant() : GameObjectScript("go_retail_racials_mole_machine_dormant") { }
+
+    struct go_retail_racials_mole_machine_dormantAI : public GameObjectAI
+    {
+        go_retail_racials_mole_machine_dormantAI(GameObject* go) : GameObjectAI(go) { }
+
+        bool CanBeSeen(Player const* seer) override
+        {
+            ObjectGuid::LowType site = me->GetSpawnId();
+            if (!site || !seer->HasSpell(SPELL_MOLE_MACHINE))
+                return true;
+
+            MoleMachineDiscoveries* discoveries = Discoveries(const_cast<Player*>(seer));
+            return !discoveries->sites.count(site) || discoveries->stillVisible.count(site);
+        }
+    };
+
+    GameObjectAI* GetAI(GameObject* go) const override
+    {
+        return new go_retail_racials_mole_machine_dormantAI(go);
+    }
 
     bool OnGossipHello(Player* player, GameObject* go) override
     {
@@ -290,25 +421,38 @@ public:
         if (!GetDestination(site, player->GetSession()->GetSessionDbcLocale(), dest))
             return true;
 
-        ChatHandler handler(player->GetSession());
-        if (!Discoveries(player)->sites.insert(site).second)
-        {
-            handler.PSendSysMessage("Your Mole Machine can already reach {}.", dest.name);
+        MoleMachineDiscoveries* discoveries = Discoveries(player);
+        if (!discoveries->sites.insert(site).second)
             return true;
-        }
+
+        if (discoveries->stillVisibleZone != player->GetZoneId())
+            discoveries->stillVisible.clear();
+        discoveries->stillVisibleZone = player->GetZoneId();
+        discoveries->stillVisible.insert(site);
 
         CharacterDatabase.Execute("REPLACE INTO `character_retail_racials_mole_machine` (`guid`, `spawn_id`) VALUES ({}, {})",
             player->GetGUID().GetCounter(), site);
-        handler.PSendSysMessage("Mole Machine destination discovered: {}.", dest.name);
+        ChatHandler(player->GetSession()).PSendSysMessage("Mole Machine destination unlocked: {}.", dest.name);
         return true;
     }
 };
 
-// A deleted character's discoveries go with it.
+// Unlocked machines vanish once you leave their zone; a deleted character's unlocks go with it.
 class player_retail_racials_mole_machine : public PlayerScript
 {
 public:
-    player_retail_racials_mole_machine() : PlayerScript("player_retail_racials_mole_machine", { PLAYERHOOK_ON_DELETE_FROM_DB }) { }
+    player_retail_racials_mole_machine() : PlayerScript("player_retail_racials_mole_machine",
+        { PLAYERHOOK_ON_UPDATE_ZONE, PLAYERHOOK_ON_DELETE_FROM_DB }) { }
+
+    void OnPlayerUpdateZone(Player* player, uint32 newZone, uint32 /*newArea*/) override
+    {
+        MoleMachineDiscoveries* discoveries = player->CustomData.Get<MoleMachineDiscoveries>("RetailRacialsMoleMachine");
+        if (discoveries && discoveries->stillVisibleZone != newZone)
+        {
+            discoveries->stillVisible.clear();
+            discoveries->stillVisibleZone = 0;
+        }
+    }
 
     void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
     {
@@ -484,7 +628,7 @@ void AddSC_racials_dark_iron_dwarf()
 {
     RegisterSpellScript(spell_retail_racials_mole_machine);
     new go_retail_racials_mole_machine();
-    new go_retail_racials_mole_machine_drill_site();
+    new go_retail_racials_mole_machine_dormant();
     new player_retail_racials_mole_machine();
     RegisterSpellScript(spell_retail_racials_fireblood);
     new spell_all_retail_racials_mass_production();
