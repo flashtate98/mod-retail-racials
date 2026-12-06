@@ -195,8 +195,10 @@ static void MoleMachineArrive(Player* player, MoleMachineDestination dest, uint3
         }
 
         MoleMachineHide(player);
-        GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, player->GetPositionX(), player->GetPositionY(),
-            player->GetPositionZ(), dest.o, 0.0f, 0.0f, 0.0f, 0.0f, 30);
+        // On the ground under you: you arrive a little above it, rooted, so you don't fall to it
+        float x = player->GetPositionX(), y = player->GetPositionY(), z = player->GetPositionZ();
+        player->UpdateGroundPositionZ(x, y, z);
+        GameObject* machine = player->SummonGameObject(GO_MOLE_MACHINE, x, y, z, dest.o, 0.0f, 0.0f, 0.0f, 0.0f, 30);
         ObjectGuid machineGuid = machine ? machine->GetGUID() : ObjectGuid::Empty;
         player->SendPlaySpellVisual(KIT_MOLE_MACHINE_SHAKE);
 
