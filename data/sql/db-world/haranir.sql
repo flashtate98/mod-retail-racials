@@ -17,3 +17,12 @@ DELETE FROM `spell_bonus_data` WHERE `entry` IN (901104, 901105);
 INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
 (901104, 0.5, 0.375, 0.5, 0.375, 'Haranir - Thorn Bloom (enemies)'),
 (901105, 0.65, 0.45, 0.65, 0.45, 'Haranir - Thorn Bloom (allies)');
+
+-- Haranir borrowed the Tauren racials (skill line 124: War Stomp, Endurance, Nature Resistance, Cultivation) until
+-- they had their own. The DBCs no longer give them to race 29; this clears any server-side grant of them as well.
+UPDATE `playercreateinfo_skills` SET `raceMask` = `raceMask` & ~268435456
+    WHERE `skill` = 124 AND `raceMask` & 268435456 AND `raceMask` <> 268435456;
+DELETE FROM `playercreateinfo_skills` WHERE `skill` = 124 AND `raceMask` = 268435456;
+UPDATE `playercreateinfo_spell_custom` SET `racemask` = `racemask` & ~268435456
+    WHERE `Spell` IN (20549, 20550, 20551, 20552) AND `racemask` & 268435456 AND `racemask` <> 268435456;
+DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` IN (20549, 20550, 20551, 20552) AND `racemask` = 268435456;
