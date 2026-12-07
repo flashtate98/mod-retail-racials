@@ -1,12 +1,14 @@
 /*
- * Haranir racials (skill line 799, spells 901100-901102 for now).
+ * Haranir racials (skill line 799, spells 901100-901105).
  *
  * Lash Out is spell data. One With Nature's Herbalism bonus and Subterranean Predator's damage bonus are spell data
  * too; One With Nature's Finesse and Subterranean Predator's experience bonus are scripted here, behind the dummy
  * effects of those passives. Retail's Aberrations don't exist in Wrath, so Subterranean Predator covers Beasts and
  * Elementals.
  *
- * Not yet: Thorn Bloom (its own pass, with its retail models) and Rootwalking (waits for Harandar).
+ * Thorn Bloom (901103, with its halves 901104 and 901105) is spell data plus spell_bonus_data rows.
+ *
+ * Not yet: Rootwalking (waits for Harandar).
  */
 
 #include "RetailRacials.h"

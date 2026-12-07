@@ -26,7 +26,7 @@ Racials use 901000 and up, ten IDs per race.
 | Void Elf (12) | 796 | 901070–901072 Spatial Rift, 901073–901074 Entropic Embrace, 901075 Preternatural Calm, 901076 Chill of Night, 901077 Ethereal Connection |
 | Dark Iron Dwarf (28) | 797 | 901080 Mole Machine (summoned and arrival machine: gameobject 901080, display 9628; dormant machines to unlock: gameobject 901081, display 9627, placed with `.gobject add 901081`), 901081–901084 Fireblood, 901085 and 901089 Mass Production, 901086 Forged in Flames, 901087–901088 Dungeon Delver |
 | Goblin (9) | 798 | 901090 Pack Hobgoblin (Gobber: creature 901090), 901091 Rocket Barrage, 901092 Rocket Jump, 901093 Time is Money, 901094 Better Living Through Chemistry, 901095 Best Deals Anywhere |
-| Haranir (29) | 799 | 901100 Lash Out, 901101 One With Nature, 901102 Subterranean Predator |
+| Haranir (29) | 799 | 901100 Lash Out, 901101 One With Nature, 901102 Subterranean Predator, 901103 Thorn Bloom (901104 its damage, 901105 its heal) |
 
 ## Installing
 
