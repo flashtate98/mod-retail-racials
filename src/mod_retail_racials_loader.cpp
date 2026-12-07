@@ -9,6 +9,7 @@ void AddSC_racials_vanilla_races();
 void AddSC_racials_void_elf();
 void AddSC_racials_dark_iron_dwarf();
 void AddSC_racials_goblin();
+void AddSC_racials_haranir();
 
 void Addmod_retail_racialsScripts()
 {
@@ -21,4 +22,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_void_elf();
     AddSC_racials_dark_iron_dwarf();
     AddSC_racials_goblin();
+    AddSC_racials_haranir();
 }
