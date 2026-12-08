@@ -116,7 +116,8 @@ public:
 
 // 901117 - Mastercraft: "You function as a personal Blacksmithing Anvil, Cooking Fire, and Mining Forge. In addition,
 // your limbs include every profession tool." For spells of a profession or secondary skill only: no anvil, forge or
-// cooking fire needed nearby, and no tool (Totem item or TotemCategory) in the bags.
+// cooking fire needed nearby, and no tool (Totem item or TotemCategory) in the bags. Enchanting is left out (its rods
+// stay required), as on Retail.
 enum MastercraftFocus : uint32
 {
     SPELL_FOCUS_ANVIL         = 1,
@@ -151,7 +152,9 @@ private:
 
         SkillLineAbilityMapBounds bounds = sSpellMgr->GetSkillLineAbilityMapBounds(spell->GetSpellInfo()->Id);
         for (auto itr = bounds.first; itr != bounds.second; ++itr)
-            if (SkillLineEntry const* line = sSkillLineStore.LookupEntry(itr->second->SkillLine))
+            if (itr->second->SkillLine == SKILL_ENCHANTING)
+                continue;
+            else if (SkillLineEntry const* line = sSkillLineStore.LookupEntry(itr->second->SkillLine))
                 if (line->categoryId == SKILL_CATEGORY_PROFESSION || line->categoryId == SKILL_CATEGORY_SECONDARY)
                     return true;
         return false;
