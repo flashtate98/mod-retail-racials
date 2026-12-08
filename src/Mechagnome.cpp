@@ -130,11 +130,12 @@ public:
     spell_retail_racials_mastercraft() : AllSpellScript("spell_retail_racials_mastercraft",
         { ALLSPELLHOOK_CAN_IGNORE_SPELL_FOCUS, ALLSPELLHOOK_CAN_IGNORE_TOTEM }) { }
 
-    bool CanIgnoreSpellFocus(Spell* spell, Unit* caster, uint32 focusId) override
+    bool CanIgnoreSpellFocus(Spell* spell, WorldObject* caster, uint32 focusId) override
     {
         if (focusId != SPELL_FOCUS_ANVIL && focusId != SPELL_FOCUS_FORGE && focusId != SPELL_FOCUS_COOKING_FIRE)
             return false;
-        return caster && caster->HasAura(SPELL_MASTERCRAFT) && IsProfessionSpell(spell);
+        Unit* unit = caster ? caster->ToUnit() : nullptr;
+        return unit && unit->HasAura(SPELL_MASTERCRAFT) && IsProfessionSpell(spell);
     }
 
     bool CanIgnoreTotem(Spell* spell, Player* player, uint32 /*totem*/, bool /*isCategory*/) override
