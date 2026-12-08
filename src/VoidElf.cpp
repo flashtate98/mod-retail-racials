@@ -7,6 +7,7 @@
  */
 
 #include "RetailRacials.h"
+#include "SpellHistory.h"
 #include "ObjectAccessor.h"
 #include "SpellAuraEffects.h"
 #include "SpellMgr.h"
@@ -98,7 +99,7 @@ class spell_retail_racials_spatial_rift : public SpellScript
     {
         if (_opened)
             if (Player* player = GetCaster()->ToPlayer())
-                player->RemoveSpellCooldown(SPELL_SPATIAL_RIFT, true);
+                player->GetSpellHistory()->ResetCooldown(SPELL_SPATIAL_RIFT, true);
     }
 
     void Register() override
@@ -134,7 +135,7 @@ class spell_retail_racials_spatial_rift_open : public AuraScript
         if (!player || !rift)
             return;
 
-        player->AddSpellCooldown(SPELL_SPATIAL_RIFT, 0, rift->RecoveryTime);
+        player->GetSpellHistory()->AddCooldown(SPELL_SPATIAL_RIFT, 0, Milliseconds(rift->RecoveryTime));
         WorldPacket data;
         player->BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, SPELL_SPATIAL_RIFT, rift->RecoveryTime);
         player->SendDirectMessage(&data);

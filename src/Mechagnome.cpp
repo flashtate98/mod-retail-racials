@@ -8,6 +8,7 @@
  */
 
 #include "RetailRacials.h"
+#include "SpellHistory.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 
@@ -96,7 +97,7 @@ public:
             return;
 
         uint32 health = player->GetHealth();
-        if (damage >= health || player->HasSpellCooldown(SPELL_EMERGENCY_FAILSAFE_HEAL))
+        if (damage >= health || player->GetSpellHistory()->HasCooldown(SPELL_EMERGENCY_FAILSAFE_HEAL))
             return;
 
         uint32 threshold = player->CountPctFromMaxHealth(EMERGENCY_FAILSAFE_HEALTH_PCT);
@@ -104,7 +105,7 @@ public:
             return;
 
         player->CastSpell(player, SPELL_EMERGENCY_FAILSAFE_HEAL, true);
-        player->AddSpellCooldown(SPELL_EMERGENCY_FAILSAFE_HEAL, 0, EMERGENCY_FAILSAFE_COOLDOWN.count());
+        player->GetSpellHistory()->AddCooldown(SPELL_EMERGENCY_FAILSAFE_HEAL, 0, EMERGENCY_FAILSAFE_COOLDOWN);
     }
 };
 

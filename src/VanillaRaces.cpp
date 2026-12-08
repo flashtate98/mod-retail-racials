@@ -6,6 +6,7 @@
  */
 
 #include "RetailRacials.h"
+#include "SpellHistory.h"
 #include "GameTime.h"
 #include "SpellAuraEffects.h"
 #include "Timer.h"
@@ -54,11 +55,11 @@ class spell_retail_racials_no_place_like_home : public SpellScript
         if (spareReadyAt <= now)
         {
             spareReadyAt = now + (HEARTHSTONE_COOLDOWN_MS - reductionMs);
-            player->RemoveSpellCooldown(SPELL_HEARTHSTONE, true);
+            player->GetSpellHistory()->ResetCooldown(SPELL_HEARTHSTONE, true);
             return;
         }
 
-        player->ModifySpellCooldown(SPELL_HEARTHSTONE, -reductionMs);
+        player->GetSpellHistory()->ModifyCooldown(SPELL_HEARTHSTONE, -reductionMs);
     }
 
     void Register() override
