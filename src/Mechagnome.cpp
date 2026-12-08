@@ -1,16 +1,20 @@
 /*
- * Mechagnome racials (skill line 801, spells 901110-901116 for now).
+ * Mechagnome racials (skill line 801, spells 901110-901117 for now).
  *
  * Skeleton Pinkie is spell data: a rogue's Pick Lock, so it opens locks up to 5 skill per level (400 at 80).
- * Combat Analysis and Emergency Failsafe are scripted here.
+ * Combat Analysis and Emergency Failsafe are scripted here, and so is Mastercraft, through the FlashWOW core's
+ * CanIgnoreSpellFocus and CanIgnoreTotem hooks. The client skips the tool checks too (xlclient Mastercraft.h).
  *
- * Not yet: Mastercraft, and Hyper Organic Light Originator.
+ * Not yet: Hyper Organic Light Originator.
  */
 
 #include "RetailRacials.h"
 #include "SpellHistory.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "DBCStores.h"
+#include "Spell.h"
+#include "SpellMgr.h"
 
 enum MechagnomeRacials
 {
@@ -20,6 +24,7 @@ enum MechagnomeRacials
     SPELL_COMBAT_ANALYSIS_INTELLECT    = 901113,
     SPELL_EMERGENCY_FAILSAFE           = 901114,
     SPELL_EMERGENCY_FAILSAFE_HEAL      = 901115,
+    SPELL_MASTERCRAFT                  = 901117,
 };
 
 static constexpr uint32 COMBAT_ANALYSIS_STACKS[] =
@@ -109,8 +114,52 @@ public:
     }
 };
 
+// 901117 - Mastercraft: "You function as a personal Blacksmithing Anvil, Cooking Fire, and Mining Forge. In addition,
+// your limbs include every profession tool." For spells of a profession or secondary skill only: no anvil, forge or
+// cooking fire needed nearby, and no tool (Totem item or TotemCategory) in the bags.
+enum MastercraftFocus : uint32
+{
+    SPELL_FOCUS_ANVIL         = 1,
+    SPELL_FOCUS_FORGE         = 3,
+    SPELL_FOCUS_COOKING_FIRE  = 4,
+};
+
+class spell_retail_racials_mastercraft : public AllSpellScript
+{
+public:
+    spell_retail_racials_mastercraft() : AllSpellScript("spell_retail_racials_mastercraft",
+        { ALLSPELLHOOK_CAN_IGNORE_SPELL_FOCUS, ALLSPELLHOOK_CAN_IGNORE_TOTEM }) { }
+
+    bool CanIgnoreSpellFocus(Spell* spell, Unit* caster, uint32 focusId) override
+    {
+        if (focusId != SPELL_FOCUS_ANVIL && focusId != SPELL_FOCUS_FORGE && focusId != SPELL_FOCUS_COOKING_FIRE)
+            return false;
+        return caster && caster->HasAura(SPELL_MASTERCRAFT) && IsProfessionSpell(spell);
+    }
+
+    bool CanIgnoreTotem(Spell* spell, Player* player, uint32 /*totem*/, bool /*isCategory*/) override
+    {
+        return player && player->HasAura(SPELL_MASTERCRAFT) && IsProfessionSpell(spell);
+    }
+
+private:
+    static bool IsProfessionSpell(Spell* spell)
+    {
+        if (!spell || !spell->GetSpellInfo())
+            return false;
+
+        SkillLineAbilityMapBounds bounds = sSpellMgr->GetSkillLineAbilityMapBounds(spell->GetSpellInfo()->Id);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+            if (SkillLineEntry const* line = sSkillLineStore.LookupEntry(itr->second->SkillLine))
+                if (line->categoryId == SKILL_CATEGORY_PROFESSION || line->categoryId == SKILL_CATEGORY_SECONDARY)
+                    return true;
+        return false;
+    }
+};
+
 void AddSC_racials_mechagnome()
 {
     RegisterSpellScript(spell_retail_racials_combat_analysis);
     new unit_retail_racials_emergency_failsafe();
+    new spell_retail_racials_mastercraft();
 }
