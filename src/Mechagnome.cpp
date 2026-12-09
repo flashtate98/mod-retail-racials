@@ -243,6 +243,19 @@ struct npc_retail_racials_organic_light : public ScriptedAI
 
     void UpdateAI(uint32 /*diff*/) override
     {
+        // The summon spell sends the duplicate to follow at its own angle after this AI is set up, so the first update
+        // puts it back on its side.
+        if (!_placed)
+        {
+            _placed = true;
+            if (Unit* owner = me->GetOwner())
+                if (!me->GetVictim())
+                {
+                    me->GetMotionMaster()->Clear(false);
+                    me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, _followAngle);
+                }
+        }
+
         Unit* target = OwnerTarget();
         if (target && target != me->GetVictim())
             AttackStart(target);
@@ -255,6 +268,7 @@ struct npc_retail_racials_organic_light : public ScriptedAI
 
 private:
     float _followAngle = float(M_PI / 2);
+    bool _placed = false;
 
     // What the Mechagnome is fighting: their target if it's hostile, else whatever they're attacking.
     Unit* OwnerTarget() const
