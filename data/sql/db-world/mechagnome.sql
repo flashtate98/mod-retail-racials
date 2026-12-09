@@ -20,3 +20,18 @@ DELETE FROM `playercreateinfo_skills` WHERE `skill` = 753 AND `raceMask` = 10737
 UPDATE `playercreateinfo_spell_custom` SET `racemask` = `racemask` & ~1073741824
     WHERE `Spell` IN (20589, 20591, 20592, 20593) AND `racemask` & 1073741824 AND `racemask` <> 1073741824;
 DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` IN (20589, 20591, 20592, 20593) AND `racemask` = 1073741824;
+
+-- Hyper Organic Light Originator (901118) summons two Organic Light duplicates (creature 901110) for 15 sec, through
+-- 901119 and 901120 (Mirror Image's summons). Each is Mirror Image (31216) under another name and script: it takes on
+-- the Mechagnome's look, glows blue, takes over their threat and attacks their target.
+DELETE FROM `creature_template` WHERE `entry` = 901110;
+DROP TEMPORARY TABLE IF EXISTS `tmp_retail_racials_organic_light`;
+CREATE TEMPORARY TABLE `tmp_retail_racials_organic_light` SELECT * FROM `creature_template` WHERE `entry` = 31216;
+UPDATE `tmp_retail_racials_organic_light` SET `entry` = 901110, `name` = 'Organic Light', `subname` = '',
+    `AIName` = '', `ScriptName` = 'npc_retail_racials_organic_light';
+INSERT INTO `creature_template` SELECT * FROM `tmp_retail_racials_organic_light`;
+DROP TEMPORARY TABLE `tmp_retail_racials_organic_light`;
+
+DELETE FROM `creature_template_model` WHERE `CreatureID` = 901110;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`)
+SELECT 901110, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild` FROM `creature_template_model` WHERE `CreatureID` = 31216;

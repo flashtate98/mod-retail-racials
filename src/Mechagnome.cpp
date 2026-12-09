@@ -1,11 +1,12 @@
 /*
- * Mechagnome racials (skill line 801, spells 901110-901117 for now).
+ * Mechagnome racials (skill line 801, spells 901110-901121, creature 901110).
  *
  * Skeleton Pinkie is spell data: a rogue's Pick Lock, so it opens locks up to 5 skill per level (400 at 80).
  * Combat Analysis and Emergency Failsafe are scripted here, and so is Mastercraft, through the FlashWOW core's
  * CanIgnoreSpellFocus and CanIgnoreTotem hooks. The client skips the tool checks too (xlclient Mastercraft.h).
  *
- * Not yet: Hyper Organic Light Originator.
+ * Hyper Organic Light Originator summons two Organic Light duplicates (creature 901110) through Mirror Image's
+ * summons; their AI is here.
  */
 
 #include "RetailRacials.h"
@@ -15,6 +16,10 @@
 #include "DBCStores.h"
 #include "Spell.h"
 #include "SpellMgr.h"
+#include "CreatureScript.h"
+#include "MotionMaster.h"
+#include "Pet.h"
+#include "ScriptedCreature.h"
 
 enum MechagnomeRacials
 {
@@ -25,6 +30,8 @@ enum MechagnomeRacials
     SPELL_EMERGENCY_FAILSAFE           = 901114,
     SPELL_EMERGENCY_FAILSAFE_HEAL      = 901115,
     SPELL_MASTERCRAFT                  = 901117,
+    SPELL_ORGANIC_LIGHT                = 901121,
+    SPELL_CLONE_ME                     = 45204,     // Mirror Image's: the caster's look and weapons
 };
 
 static constexpr uint32 COMBAT_ANALYSIS_STACKS[] =
@@ -161,9 +168,87 @@ private:
     }
 };
 
+// 901110 Organic Light: one of Hyper Organic Light Originator's two duplicates. It looks like its Mechagnome (Mirror
+// Image's Clone Me!) with a blue hologram glow and a lightning strike where it appears (901121), takes over their
+// threat so their foes turn on it, and attacks their target until it fades after 15 sec.
+struct npc_retail_racials_organic_light : public ScriptedAI
+{
+    npc_retail_racials_organic_light(Creature* creature) : ScriptedAI(creature) { }
+
+    void InitializeAI() override
+    {
+        ScriptedAI::InitializeAI();
+
+        Unit* owner = me->GetOwner();
+        if (!owner)
+            return;
+
+        // One on each side of the Mechagnome when they follow (901119 summons the left one, 901120 the right).
+        if (me->HasUnitTypeMask(UNIT_MASK_MINION))
+            static_cast<Minion*>(me)->SetFollowAngle(me->GetUInt32Value(UNIT_CREATED_BY_SPELL) == 901119 ? M_PI / 2 : 3 * M_PI / 2);
+
+        owner->CastSpell(me, SPELL_CLONE_ME, true);
+        me->CastSpell(me, SPELL_ORGANIC_LIGHT, true);
+        me->SetReactState(REACT_DEFENSIVE);
+
+        // The distraction: every foe that's after the Mechagnome is now after the duplicate just as much.
+        for (auto const& pair : owner->GetThreatMgr().GetThreatenedByMeList())
+            if (Unit* foe = pair.second->GetOwner())
+                foe->GetThreatMgr().AddThreat(me, pair.second->GetThreat());
+
+        if (Unit* target = OwnerTarget())
+            AttackStart(target);
+        else
+            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, me->GetFollowAngle());
+    }
+
+    void EnterEvadeMode(EvadeReason /*why*/) override
+    {
+        if (me->IsInEvadeMode() || !me->IsAlive())
+            return;
+
+        me->CombatStop(true);
+        if (Unit* owner = me->GetOwner())
+        {
+            me->GetMotionMaster()->Clear(false);
+            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, me->GetFollowAngle());
+        }
+    }
+
+    void UpdateAI(uint32 /*diff*/) override
+    {
+        Unit* target = OwnerTarget();
+        if (target && target != me->GetVictim())
+            AttackStart(target);
+
+        if (!UpdateVictim())
+            return;
+
+        DoMeleeAttackIfReady();
+    }
+
+private:
+    // What the Mechagnome is fighting: their target if it's hostile, else whatever they're attacking.
+    Unit* OwnerTarget() const
+    {
+        Unit* owner = me->GetOwner();
+        if (!owner || !owner->IsInCombat())
+            return nullptr;
+
+        if (Player* player = owner->ToPlayer())
+            if (Unit* selected = player->GetSelectedUnit())
+                if (selected->IsAlive() && me->IsValidAttackTarget(selected))
+                    return selected;
+
+        Unit* victim = owner->GetVictim();
+        return victim && victim->IsAlive() && me->IsValidAttackTarget(victim) ? victim : nullptr;
+    }
+};
+
 void AddSC_racials_mechagnome()
 {
     RegisterSpellScript(spell_retail_racials_combat_analysis);
     new unit_retail_racials_emergency_failsafe();
     new spell_retail_racials_mastercraft();
+    RegisterCreatureAI(npc_retail_racials_organic_light);
 }
