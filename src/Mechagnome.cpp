@@ -192,9 +192,10 @@ struct npc_retail_racials_organic_light : public ScriptedAI
         if (!owner)
             return;
 
-        // One on each side of the Mechagnome when they follow (901119 summons the left one, 901120 the right).
+        // Each keeps to the side it appeared on (901119 summons it on the left, 901120 on the right) when it follows.
+        _followAngle = owner->GetRelativeAngle(me) < float(M_PI) ? float(M_PI / 2) : float(3 * M_PI / 2);
         if (me->HasUnitTypeMask(UNIT_MASK_MINION))
-            static_cast<Minion*>(me)->SetFollowAngle(me->GetUInt32Value(UNIT_CREATED_BY_SPELL) == 901119 ? M_PI / 2 : 3 * M_PI / 2);
+            static_cast<Minion*>(me)->SetFollowAngle(_followAngle);
 
         me->SetLevel(owner->GetLevel());
         me->SetMaxHealth(std::max<uint32>(1, owner->CountPctFromMaxHealth(ORGANIC_LIGHT_HEALTH_PCT)));
@@ -212,7 +213,7 @@ struct npc_retail_racials_organic_light : public ScriptedAI
         if (Unit* target = OwnerTarget())
             AttackStart(target);
         else
-            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, me->GetFollowAngle());
+            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, _followAngle);
     }
 
     // A quarter of a hit from the Mechagnome's own weapon.
@@ -236,7 +237,7 @@ struct npc_retail_racials_organic_light : public ScriptedAI
         if (Unit* owner = me->GetOwner())
         {
             me->GetMotionMaster()->Clear(false);
-            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, me->GetFollowAngle());
+            me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, _followAngle);
         }
     }
 
@@ -253,6 +254,8 @@ struct npc_retail_racials_organic_light : public ScriptedAI
     }
 
 private:
+    float _followAngle = float(M_PI / 2);
+
     // What the Mechagnome is fighting: their target if it's hostile, else whatever they're attacking.
     Unit* OwnerTarget() const
     {
