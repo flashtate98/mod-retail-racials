@@ -169,8 +169,14 @@ private:
 };
 
 // 901110 Organic Light: one of Hyper Organic Light Originator's two duplicates. It looks like its Mechagnome (Mirror
-// Image's Clone Me!) with a blue hologram glow and a lightning strike where it appears (901121), takes over their
-// threat so their foes turn on it, and attacks their target until it fades after 15 sec.
+// Image's Clone Me!), appears with a lightning strike and a cyan hologram glow that fades after 4 sec (901121), takes
+// over their threat so their foes turn on it, and attacks their target until it fades after 15 sec. Mirror Image's
+// creature hits like a level 80, so each duplicate gets half its Mechagnome's health and hits for a quarter of their
+// weapon damage.
+static constexpr Milliseconds ORGANIC_LIGHT_APPEAR_DELAY = 300ms;     // so the client has the duplicate before 901121
+static constexpr float ORGANIC_LIGHT_HEALTH_PCT = 50.0f;
+static constexpr float ORGANIC_LIGHT_DAMAGE_PCT = 25.0f;
+
 struct npc_retail_racials_organic_light : public ScriptedAI
 {
     npc_retail_racials_organic_light(Creature* creature) : ScriptedAI(creature) { }
@@ -187,8 +193,12 @@ struct npc_retail_racials_organic_light : public ScriptedAI
         if (me->HasUnitTypeMask(UNIT_MASK_MINION))
             static_cast<Minion*>(me)->SetFollowAngle(me->GetUInt32Value(UNIT_CREATED_BY_SPELL) == 901119 ? M_PI / 2 : 3 * M_PI / 2);
 
+        me->SetLevel(owner->GetLevel());
+        me->SetMaxHealth(std::max<uint32>(1, owner->CountPctFromMaxHealth(ORGANIC_LIGHT_HEALTH_PCT)));
+        me->SetFullHealth();
+
         owner->CastSpell(me, SPELL_CLONE_ME, true);
-        me->CastSpell(me, SPELL_ORGANIC_LIGHT, true);
+        me->m_Events.AddEventAtOffset([this]() { me->CastSpell(me, SPELL_ORGANIC_LIGHT, true); }, ORGANIC_LIGHT_APPEAR_DELAY);
         me->SetReactState(REACT_DEFENSIVE);
 
         // The distraction: every foe that's after the Mechagnome is now after the duplicate just as much.
@@ -200,6 +210,18 @@ struct npc_retail_racials_organic_light : public ScriptedAI
             AttackStart(target);
         else
             me->GetMotionMaster()->MoveFollow(owner, PET_FOLLOW_DIST, me->GetFollowAngle());
+    }
+
+    // A quarter of a hit from the Mechagnome's own weapon.
+    void DamageDealt(Unit* /*victim*/, uint32& damage, DamageEffectType damageType, SpellSchoolMask /*schoolMask*/) override
+    {
+        Unit* owner = me->GetOwner();
+        if (!owner || damageType != DIRECT_DAMAGE)
+            return;
+
+        float low = owner->GetFloatValue(UNIT_FIELD_MINDAMAGE);
+        float high = std::max(low, owner->GetFloatValue(UNIT_FIELD_MAXDAMAGE));
+        damage = std::max<uint32>(1, uint32(frand(low, high) * ORGANIC_LIGHT_DAMAGE_PCT / 100.0f));
     }
 
     void EnterEvadeMode(EvadeReason /*why*/) override
