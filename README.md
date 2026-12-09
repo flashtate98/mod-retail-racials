@@ -28,6 +28,7 @@ Racials use 901000 and up, ten IDs per race.
 | Goblin (9) | 798 | 901090 Pack Hobgoblin (Gobber: creature 901090), 901091 Rocket Barrage, 901092 Rocket Jump, 901093 Time is Money, 901094 Better Living Through Chemistry, 901095 Best Deals Anywhere |
 | Haranir (29) | 799 | 901100 Lash Out, 901101 One With Nature, 901102 Subterranean Predator, 901103 Thorn Bloom (901104 its damage, 901105 its heal) |
 | Mechagnome (31) | 801 | 901110 Combat Analysis (901111-901113 its stacks), 901114 Emergency Failsafe (901115 its heal), 901116 Skeleton Pinkie, 901117 Mastercraft (needs the FlashWOW core's spell focus and tool hooks, and the xlclient change), 901118 Hyper Organic Light Originator (901119/901120 its summons, 901121 the duplicates' look; creature 901110 Organic Light) |
+| Earthen (30) | 802 | 901130 Titan-Wrought Frame, 901131 Wide-Eyed Wonder, 901132 Hyper Productive |
 
 ## Installing
 
