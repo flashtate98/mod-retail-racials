@@ -169,11 +169,14 @@ private:
 };
 
 // 901110 Organic Light: one of Hyper Organic Light Originator's two duplicates. It looks like its Mechagnome (Mirror
-// Image's Clone Me!), appears with a lightning strike and a cyan hologram glow that fades after 4 sec (901121), takes
+// Image's Clone Me!), appears where a lightning strike lands (901119/901120's visual) with a cyan hologram glow that
+// fades after 4 sec (901121), takes
 // over their threat so their foes turn on it, and attacks their target until it fades after 15 sec. Mirror Image's
 // creature hits like a level 80, so each duplicate gets half its Mechagnome's health and hits for a quarter of their
 // weapon damage.
-static constexpr Milliseconds ORGANIC_LIGHT_APPEAR_DELAY = 300ms;     // so the client has the duplicate before 901121
+// The client rebuilds the duplicate's model once Mirror Image's look arrives, which drops anything already on it, so
+// the glow waits for that.
+static constexpr Milliseconds ORGANIC_LIGHT_APPEAR_DELAY = 1s;
 static constexpr float ORGANIC_LIGHT_HEALTH_PCT = 50.0f;
 static constexpr float ORGANIC_LIGHT_DAMAGE_PCT = 25.0f;
 
