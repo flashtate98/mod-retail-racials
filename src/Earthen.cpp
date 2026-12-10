@@ -1,5 +1,5 @@
 /*
- * Earthen racials (skill line 802, spells 901130-901136 for now).
+ * Earthen racials (skill line 802, spells 901130-901137 for now).
  *
  * Titan-Wrought Frame is spell data. Wide-Eyed Wonder's exploration experience and Hyper Productive's extra gems are
  * scripted here, behind the dummy effects of those passives. Hyper Productive's Finesse 25 is a 25% chance of one more
@@ -11,7 +11,9 @@
  * heals allies in front, 901136 burns the healthiest enemy in front again. Their amounts are spell_bonus_data rows.
  * The 2 min cooldown starts on the release, so an interrupted charge costs nothing.
  *
- * Not yet: Ingest Minerals and Quiet Contemplation.
+ * Quiet Contemplation (901137) is spell data: Food made the racial, seated and out of combat.
+ *
+ * Not yet: Ingest Minerals.
  */
 
 #include "RetailRacials.h"

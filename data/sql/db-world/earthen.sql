@@ -12,8 +12,11 @@ INSERT INTO `playercreateinfo_skills` (`raceMask`, `classMask`, `skill`, `rank`,
 
 -- Azerite Surge (901133) charges for up to 2.5 sec. No SpellDuration row lasts that long, so the server gets one here
 -- (9013, 2.5 sec); the client only shows durations in tooltips and doesn't need it.
-DELETE FROM `spellduration_dbc` WHERE `ID` = 9013;
-INSERT INTO `spellduration_dbc` (`ID`, `Duration`, `DurationPerLevel`, `MaxDuration`) VALUES (9013, 2500, 0, 2500);
+-- Quiet Contemplation (901137) lasts 20 sec, also new (9014).
+DELETE FROM `spellduration_dbc` WHERE `ID` IN (9013, 9014);
+INSERT INTO `spellduration_dbc` (`ID`, `Duration`, `DurationPerLevel`, `MaxDuration`) VALUES
+(9013, 2500, 0, 2500),
+(9014, 20000, 0, 20000);
 
 DELETE FROM `spell_script_names` WHERE `spell_id` IN (901133, 901136);
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
