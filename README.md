@@ -30,6 +30,7 @@ Racials use 901000 and up, ten IDs per race.
 | Mechagnome (31) | 801 | 901110 Combat Analysis (901111-901113 its stacks), 901114 Emergency Failsafe (901115 its heal), 901116 Skeleton Pinkie, 901117 Mastercraft (needs the FlashWOW core's spell focus and tool hooks, and the xlclient change), 901118 Hyper Organic Light Originator (901119/901120 its summons, 901121 the duplicates' look; creature 901110 Organic Light) |
 | Earthen (30) | 802 | 901130 Titan-Wrought Frame, 901131 Wide-Eyed Wonder, 901132 Hyper Productive, 901133 Azerite Surge (901134-901136 its stages; the charge lasts SpellDuration 9013, a server row; the cast bar stage marks are the client interface file EmpowerStages.lua), 901137 Quiet Contemplation (SpellDuration 9014, also a server row), 901138 Ingest Minerals (901139 eating; its Well Feds 900210-900217 uncut, 900220-900227 cut) |
 | Naga (25) | 803 | The user's 900170 Amphibious, 900171 Serpent's Grace and 900172 Tidal Resilience; 900173 Spawn of N'Zoth, 901140 Tidal Whirl (901141 Drenched, 901142 its wave; SpellDurations 9015 and 9016 are server rows). Spell data and SQL only |
+| Broken (26) | 805 | The user's 900190 Hardened Survivor, 900191 Fel-Scarred and 900192 Remnant of the Naaru; 901150 Spirit of Nobundo (901152 its pulse, 901153 Elemental Ward; SpellDuration 9017 is a server row) |
 
 ## Installing
 

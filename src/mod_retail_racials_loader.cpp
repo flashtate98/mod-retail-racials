@@ -12,6 +12,7 @@ void AddSC_racials_goblin();
 void AddSC_racials_haranir();
 void AddSC_racials_mechagnome();
 void AddSC_racials_earthen();
+void AddSC_racials_broken();
 
 void Addmod_retail_racialsScripts()
 {
@@ -27,4 +28,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_haranir();
     AddSC_racials_mechagnome();
     AddSC_racials_earthen();
+    AddSC_racials_broken();
 }
