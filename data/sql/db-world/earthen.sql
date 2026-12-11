@@ -18,10 +18,12 @@ INSERT INTO `spellduration_dbc` (`ID`, `Duration`, `DurationPerLevel`, `MaxDurat
 (9013, 2500, 0, 2500),
 (9014, 20000, 0, 20000);
 
-DELETE FROM `spell_script_names` WHERE `spell_id` IN (901133, 901136);
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (901133, 901136, 901138, 901139);
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901133, 'spell_retail_racials_azerite_surge'),
-(901136, 'spell_retail_racials_azerite_surge_iii');
+(901136, 'spell_retail_racials_azerite_surge_iii'),
+(901138, 'spell_retail_racials_ingest_minerals'),
+(901139, 'spell_retail_racials_ingesting');
 
 -- Its stages, on Retail's attack power coefficients, from spell power or attack power: I burns enemies in front for
 -- 200%, II heals allies in front for 100%, III burns the healthiest enemy in front for another 75%.
