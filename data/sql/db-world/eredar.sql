@@ -17,6 +17,10 @@ INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlev
 DELETE FROM `creature_template_model` WHERE `CreatureID` = 901160;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
 (901160, 0, 60244, 1, 1, 0);
+-- The server won't create a creature whose display has no model info, whatever creature_template_model says.
+DELETE FROM `creature_model_info` WHERE `DisplayID` = 60244;
+INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
+(60244, 0.5, 1.5, 2, 0);
 
 -- Fel Spike hits and bleeds from attack power or spell power (src/Eredar.cpp), so neither adds to it again. Its
 -- bleed (901162) lasts 6 sec: SpellDuration 9017, added with the Broken racials and added again here in case.
