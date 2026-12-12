@@ -18,11 +18,12 @@ UPDATE `playercreateinfo_spell_custom` SET `racemask` = `racemask` & ~4096
 DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` IN (20549, 20550, 20551, 20552) AND `racemask` = 4096;
 
 -- Rummage Your Bag's bag (src/Vulpera.cpp): display 60245, the gnoll bag model. Its owner clicks it to choose tricks;
--- nobody can attack it, and it goes away after a minute.
+-- nobody can attack it, and it goes away after a minute. It can't turn (unit_flags2 0x8000), so it stays put instead
+-- of following its owner around while the menu is open.
 DELETE FROM `creature_template` WHERE `entry` = 901170;
 INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlevel`, `faction`, `npcflag`, `unit_class`,
-    `unit_flags`, `type`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
-(901170, 'Bag of Tricks', '', 1, 1, 35, 1, 1, 770, 10, '', 0, 0, 0, 'npc_retail_racials_bag_of_tricks');
+    `unit_flags`, `unit_flags2`, `type`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
+(901170, 'Bag of Tricks', '', 1, 1, 35, 1, 1, 770, 32768, 10, '', 0, 0, 0, 'npc_retail_racials_bag_of_tricks');
 DELETE FROM `creature_template_model` WHERE `CreatureID` = 901170;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
 (901170, 0, 60245, 1, 1, 0);
