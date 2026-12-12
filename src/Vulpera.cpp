@@ -4,7 +4,9 @@
  * Bag of Tricks (901170) throws the Vulpera's chosen trick at the target: a harmful trick at an enemy for 60% of their
  * attack power or spell power, whichever is higher, snaring it by 80% for 4 sec, or a helpful trick at an ally,
  * healing it for 90% and speeding it by 20% for 4 sec. Every Vulpera knows Corrosive Vial (901171) and Healing Vial
- * (901172); more tricks can be added to kTricks, each with the spell that teaches it.
+ * (901172). Flames of Fury (901178, Fire), Sinister Shadows (901179, Shadow) and Holy Relic (901180, a Holy heal) are
+ * found in dungeons: each drops as an item that teaches a hidden spell (901184-901186) marking it known. More tricks
+ * can be added to kTricks the same way.
  *
  * Rummage Your Bag (901176) puts the bag (creature 901170) down in front of the Vulpera. Its menu works like retail's:
  * pick harmful or helpful tricks, then a trick, then turn it on or off. Turning one on turns off the other of its
@@ -69,6 +71,10 @@ static BagTrick const kTricks[] =
 {
     { SPELL_CORROSIVE_VIAL, SPELL_TRICK_CORROSIVE, true,  0, 901180, "Corrosive Vial" },
     { SPELL_HEALING_VIAL,   SPELL_TRICK_HEALING,   false, 0, 901181, "Healing Vial" },
+    // Found in dungeons (vulpera.sql): their items teach 901184-901186.
+    { 901178, 901181, true,  901184, 901182, "Flames of Fury" },     // Emperor Dagran Thaurissan
+    { 901179, 901182, true,  901185, 901183, "Sinister Shadows" },   // Archmage Arugal
+    { 901180, 901183, false, 901186, 901184, "Holy Relic" },         // High Inquisitor Whitemane
 };
 
 static bool KnowsTrick(Unit const* unit, BagTrick const& trick)
