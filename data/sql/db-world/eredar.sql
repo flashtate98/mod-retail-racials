@@ -26,9 +26,11 @@ INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`,
 -- bleed (901162) lasts 6 sec: SpellDuration 9017, added with the Broken racials and added again here in case.
 DELETE FROM `spellduration_dbc` WHERE `ID` = 9017;
 INSERT INTO `spellduration_dbc` (`ID`, `Duration`, `DurationPerLevel`, `MaxDuration`) VALUES (9017, 6000, 0, 6000);
-DELETE FROM `spell_script_names` WHERE `spell_id` = 901160;
-INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES (901160, 'spell_retail_racials_fel_spike');
-DELETE FROM `spell_bonus_data` WHERE `entry` IN (901160, 901162);
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (901160, 901161);
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(901160, 'spell_retail_racials_fel_spike'),
+(901161, 'spell_retail_racials_fel_spike_hit');
+DELETE FROM `spell_bonus_data` WHERE `entry` IN (901160, 901161, 901162);
 INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
-(901160, 0, 0, 0, 0, 'Eredar - Fel Spike'),
+(901161, 0, 0, 0, 0, 'Eredar - Fel Spike hit'),
 (901162, 0, 0, 0, 0, 'Eredar - Fel Spike bleed');

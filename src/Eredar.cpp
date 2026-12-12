@@ -2,14 +2,14 @@
  * Eredar racials (skill line 806, spells 901160-901162, beside the user's passives 900180-900182).
  *
  * Fel Spike (901160) is a 2 sec cast at a spot within 30 yards. As the cast starts, a spike (creature 901160) appears
- * there as a crack in the ground: the warning. When the cast completes, the spike erupts, hitting enemies within
- * 5 yards for 40% of the Eredar's attack power or spell power, whichever is higher, launching them about 20 yards up
- * (the knockback is spell data) and making them bleed (901162) for 10% each second for 6 sec. If the cast is
- * cancelled or interrupted, the crack goes away.
+ * there as a crack in the ground: the warning. When the cast completes, the spike erupts, and half a second into its
+ * rise the Eredar's 901161 goes off there, hitting enemies within 5 yards for 40% of the Eredar's attack power or
+ * spell power, whichever is higher, launching them about 20 yards up (the knockback is spell data) and making them
+ * bleed (901162) for 10% each second for 6 sec. If the cast is cancelled or interrupted, the crack goes away.
  *
- * The spike's model plays its animations through new Emotes.dbc rows (9160-9166), each a looping emote state that
- * the spike switches to as the one before it ends: Spawn, Closed (the crack), Open (it erupts), Opened, Custom1
- * (it crumbles to a stump), Close (the stump) and Decay (the stump fades), and then it's gone.
+ * The spike's model plays its animations through new Emotes.dbc rows, each a looping emote state that the spike
+ * switches to as the one before it ends: Spawn (9160), Closed (9161, the crack), Open (9162, it erupts), Opened
+ * (9163) and Custom1 (9164, it crumbles and fades), and then it's gone. 9165 and 9166 (Close and Decay) aren't used.
  */
 
 #include "CreatureAI.h"
@@ -24,6 +24,7 @@
 enum EredarSpells
 {
     SPELL_FEL_SPIKE       = 901160,
+    SPELL_FEL_SPIKE_HIT   = 901161,
     SPELL_FEL_SPIKE_BLEED = 901162,
 };
 
@@ -39,18 +40,15 @@ enum FelSpikeEmotes : uint32
     EMOTE_FEL_SPIKE_CLOSED  = 9161,   // 147 Closed: the crack
     EMOTE_FEL_SPIKE_OPEN    = 9162,   // 148 Open: it erupts
     EMOTE_FEL_SPIKE_OPENED  = 9163,   // 149 Opened: it stands
-    EMOTE_FEL_SPIKE_CUSTOM1 = 9164,   // 154 Custom1: it crumbles to a stump
-    EMOTE_FEL_SPIKE_CLOSE   = 9165,   // 146 Close: the stump
-    EMOTE_FEL_SPIKE_DECAY   = 9166,   // 159 Decay: the stump fades
+    EMOTE_FEL_SPIKE_CUSTOM1 = 9164,   // 154 Custom1: it crumbles and fades
 };
 
 enum FelSpikeEvents
 {
     EVENT_CLOSED = 1,
+    EVENT_STRIKE,
     EVENT_OPENED,
     EVENT_CUSTOM1,
-    EVENT_CLOSE,
-    EVENT_DECAY,
     EVENT_GONE,
 };
 
@@ -70,11 +68,10 @@ static constexpr float FEL_SPIKE_BLEED_PCT = 0.10f;   // each second, for 6 sec
 
 // Each state changes a little before its animation ends, so no animation starts over before the next one comes.
 static constexpr Milliseconds SPIKE_SPAWN_TIME = 300ms;     // Spawn 333
+static constexpr Milliseconds SPIKE_STRIKE_TIME = 500ms;    // into Open, when the spike has risen enough to launch
 static constexpr Milliseconds SPIKE_OPEN_TIME = 2600ms;     // Open 2667
 static constexpr Milliseconds SPIKE_OPENED_TIME = 2000ms;   // Opened loops; how long it stands
 static constexpr Milliseconds SPIKE_CUSTOM1_TIME = 5550ms;  // Custom1 5600
-static constexpr Milliseconds SPIKE_CLOSE_TIME = 1000ms;    // Close loops; how long the stump stands
-static constexpr Milliseconds SPIKE_DECAY_TIME = 950ms;     // Decay 1000
 static constexpr Milliseconds SPIKE_UNUSED_TIME = 6000ms;   // a crack whose cast never completed or was cancelled
 
 struct npc_retail_racials_fel_spike : public NullCreatureAI
@@ -114,12 +111,11 @@ struct npc_retail_racials_fel_spike : public NullCreatureAI
         _events.Reset();
         SetState(EMOTE_FEL_SPIKE_OPEN);
 
+        _events.ScheduleEvent(EVENT_STRIKE, SPIKE_STRIKE_TIME);
         Milliseconds at = SPIKE_OPEN_TIME;
         _events.ScheduleEvent(EVENT_OPENED, at);
         _events.ScheduleEvent(EVENT_CUSTOM1, at += SPIKE_OPENED_TIME);
-        _events.ScheduleEvent(EVENT_CLOSE, at += SPIKE_CUSTOM1_TIME);
-        _events.ScheduleEvent(EVENT_DECAY, at += SPIKE_CLOSE_TIME);
-        _events.ScheduleEvent(EVENT_GONE, at += SPIKE_DECAY_TIME);
+        _events.ScheduleEvent(EVENT_GONE, at += SPIKE_CUSTOM1_TIME);
     }
 
     void UpdateAI(uint32 diff) override
@@ -133,8 +129,12 @@ struct npc_retail_racials_fel_spike : public NullCreatureAI
                 case EVENT_CLOSED:  SetState(EMOTE_FEL_SPIKE_CLOSED);  break;
                 case EVENT_OPENED:  SetState(EMOTE_FEL_SPIKE_OPENED);  break;
                 case EVENT_CUSTOM1: SetState(EMOTE_FEL_SPIKE_CUSTOM1); break;
-                case EVENT_CLOSE:   SetState(EMOTE_FEL_SPIKE_CLOSE);   break;
-                case EVENT_DECAY:   SetState(EMOTE_FEL_SPIKE_DECAY);   break;
+                case EVENT_STRIKE:
+                    if (TempSummon* summon = me->ToTempSummon())
+                        if (Unit* eredar = summon->GetSummonerUnit())
+                            if (eredar->IsInWorld() && eredar->IsAlive() && eredar->GetMap() == me->GetMap())
+                                eredar->CastSpell(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), SPELL_FEL_SPIKE_HIT, true);
+                    break;
                 case EVENT_GONE:
                     _erupted = true;
                     me->DespawnOrUnsummon();
@@ -199,10 +199,28 @@ public:
     }
 };
 
-// 901160 - Fel Spike: the eruption, its damage and bleed.
+// 901160 - Fel Spike: the cast completes and the spike erupts.
 class spell_retail_racials_fel_spike : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_fel_spike);
+
+    void Erupt()
+    {
+        if (Unit* caster = GetCaster())
+            if (Creature* spike = FindWaitingFelSpike(caster))
+                spike->AI()->DoAction(ACTION_ERUPT);
+    }
+
+    void Register() override
+    {
+        AfterCast += SpellCastFn(spell_retail_racials_fel_spike::Erupt);
+    }
+};
+
+// 901161 - Fel Spike: its hit and bleed.
+class spell_retail_racials_fel_spike_hit : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_fel_spike_hit);
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
@@ -230,17 +248,9 @@ class spell_retail_racials_fel_spike : public SpellScript
         caster->CastCustomSpell(target, SPELL_FEL_SPIKE_BLEED, &bleed, nullptr, nullptr, true);
     }
 
-    void Erupt()
-    {
-        if (Unit* caster = GetCaster())
-            if (Creature* spike = FindWaitingFelSpike(caster))
-                spike->AI()->DoAction(ACTION_ERUPT);
-    }
-
     void Register() override
     {
-        OnEffectHitTarget += SpellEffectFn(spell_retail_racials_fel_spike::HandleHit, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
-        AfterCast += SpellCastFn(spell_retail_racials_fel_spike::Erupt);
+        OnEffectHitTarget += SpellEffectFn(spell_retail_racials_fel_spike_hit::HandleHit, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
     }
 };
 
@@ -249,4 +259,5 @@ void AddSC_racials_eredar()
     RegisterCreatureAI(npc_retail_racials_fel_spike);
     new spell_retail_racials_fel_spike_crack();
     RegisterSpellScript(spell_retail_racials_fel_spike);
+    RegisterSpellScript(spell_retail_racials_fel_spike_hit);
 }
