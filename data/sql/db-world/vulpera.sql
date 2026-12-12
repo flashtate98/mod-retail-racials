@@ -63,9 +63,9 @@ DELETE FROM `item_template` WHERE `entry` IN (901178, 901179, 901180);
 INSERT INTO `item_template` (`entry`, `class`, `subclass`, `SoundOverrideSubclass`, `name`, `displayid`, `Quality`,
     `InventoryType`, `AllowableClass`, `AllowableRace`, `ItemLevel`, `maxcount`, `stackable`,
     `spellid_1`, `spelltrigger_1`, `spellcharges_1`, `bonding`, `description`, `Material`) VALUES
-(901178, 15, 4, -1, 'Flames of Fury', 28840, 3, 0, -1, 4096, 1, 1, 1, 901187, 0, -1, 1, 'A trick for your Bag of Tricks.', 4),
-(901179, 15, 4, -1, 'Sinister Shadows', 32905, 3, 0, -1, 4096, 1, 1, 1, 901188, 0, -1, 1, 'A trick for your Bag of Tricks.', 4),
-(901180, 15, 4, -1, 'Holy Relic', 23293, 3, 0, -1, 4096, 1, 1, 1, 901189, 0, -1, 1, 'A trick for your Bag of Tricks.', 4);
+(901178, 15, 4, -1, 'Flames of Fury', 68774, 3, 0, -1, 4096, 1, 1, 1, 901187, 0, -1, 1, 'A trick for your Bag of Tricks.', 4),
+(901179, 15, 4, -1, 'Sinister Shadows', 68775, 3, 0, -1, 4096, 1, 1, 1, 901188, 0, -1, 1, 'A trick for your Bag of Tricks.', 4),
+(901180, 15, 4, -1, 'Holy Relic', 68776, 3, 0, -1, 4096, 1, 1, 1, 901189, 0, -1, 1, 'A trick for your Bag of Tricks.', 4);
 
 -- Emperor Dagran Thaurissan (9019), Archmage Arugal (4275), High Inquisitor Whitemane (3977).
 DELETE FROM `creature_loot_template` WHERE `Item` IN (901178, 901179, 901180);
