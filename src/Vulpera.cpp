@@ -6,9 +6,11 @@
  * healing it for 90% and speeding it by 20% for 4 sec. Every Vulpera knows Corrosive Vial (901171) and Healing Vial
  * (901172); more tricks can be added to kTricks, each with the spell that teaches it.
  *
- * Rummage Your Bag (901176) puts the bag (creature 901170) down in front of the Vulpera. Its menu lists the tricks
- * they know and sets the one to use in each slot. The choice is a hidden aura (901173 for Corrosive Vial, 901174 for
- * Healing Vial), so it's saved with the character and kept through death; with none, the starting tricks are used.
+ * Rummage Your Bag (901176) puts the bag (creature 901170) down in front of the Vulpera. Its menu works like retail's:
+ * pick harmful or helpful tricks, then a trick, then turn it on or off. Turning one on turns off the other of its
+ * kind, so each kind has at most one. Starting tricks are on until turned off, with a hidden aura that marks them off
+ * (901173 Corrosive Vial, 901174 Healing Vial); learned tricks will have one that marks them on. The auras are saved
+ * with the character and kept through death. With nothing of a kind turned on, Bag of Tricks can't target that kind.
  *
  * Nose For Trouble (901177): the first damage each enemy deals to the Vulpera is reduced by 5% of their maximum
  * health. It forgets those enemies once the Vulpera is out of combat.
@@ -38,7 +40,14 @@ enum VulperaSpells
 enum VulperaCreatures
 {
     NPC_BAG_OF_TRICKS = 901170,
-    NPC_TEXT_BAG_OF_TRICKS = 901170,
+};
+
+// npc_text for the bag's pages; each trick has its own (BagTrick::text).
+enum VulperaTexts
+{
+    NPC_TEXT_BAG_MAIN    = 901170,
+    NPC_TEXT_BAG_HARMFUL = 901171,
+    NPC_TEXT_BAG_HELPFUL = 901172,
 };
 
 static constexpr float TRICK_DAMAGE_PCT = 0.60f;
@@ -49,16 +58,17 @@ static constexpr int32 NOSE_FOR_TROUBLE_PCT = 5;
 struct BagTrick
 {
     uint32 spell;       // what Bag of Tricks throws
-    uint32 marker;      // the hidden aura that marks it as chosen
+    uint32 marker;      // hidden aura: a starting trick turned off, or a learned trick turned on
     bool harmful;
     uint32 taughtBy;    // the spell a Vulpera learns for it; 0 for the starting tricks
+    uint32 text;        // npc_text for its page in the bag
     char const* name;
 };
 
 static BagTrick const kTricks[] =
 {
-    { SPELL_CORROSIVE_VIAL, SPELL_TRICK_CORROSIVE, true,  0, "Corrosive Vial" },
-    { SPELL_HEALING_VIAL,   SPELL_TRICK_HEALING,   false, 0, "Healing Vial" },
+    { SPELL_CORROSIVE_VIAL, SPELL_TRICK_CORROSIVE, true,  0, 901180, "Corrosive Vial" },
+    { SPELL_HEALING_VIAL,   SPELL_TRICK_HEALING,   false, 0, 901181, "Healing Vial" },
 };
 
 static bool KnowsTrick(Unit const* unit, BagTrick const& trick)
@@ -70,31 +80,42 @@ static bool KnowsTrick(Unit const* unit, BagTrick const& trick)
     return player && player->HasSpell(trick.taughtBy);
 }
 
-// The trick in use for a slot: the one chosen, or else the slot's starting trick.
-static BagTrick const* ActiveTrick(Unit const* unit, bool harmful)
+// Starting tricks are on until turned off; learned tricks are off until turned on.
+static bool IsTrickOn(Unit const* unit, BagTrick const& trick)
 {
-    BagTrick const* fallback = nullptr;
-    for (BagTrick const& trick : kTricks)
-    {
-        if (trick.harmful != harmful)
-            continue;
-        if (unit->HasAura(trick.marker) && KnowsTrick(unit, trick))
-            return &trick;
-        if (!fallback && !trick.taughtBy)
-            fallback = &trick;
-    }
+    if (!KnowsTrick(unit, trick))
+        return false;
 
-    return fallback;
+    return trick.taughtBy ? unit->HasAura(trick.marker) : !unit->HasAura(trick.marker);
 }
 
-static void ChooseTrick(Player* player, BagTrick const& chosen)
+static void SetTrickOn(Player* player, BagTrick const& trick, bool on)
+{
+    bool wantMarker = trick.taughtBy ? on : !on;
+    if (wantMarker && !player->HasAura(trick.marker))
+        player->AddAura(trick.marker, player);
+    else if (!wantMarker)
+        player->RemoveAurasDueToSpell(trick.marker);
+}
+
+// Turning a trick on turns off any other of its kind.
+static void EnableTrick(Player* player, BagTrick const& chosen)
 {
     for (BagTrick const& trick : kTricks)
-        if (trick.harmful == chosen.harmful && trick.marker != chosen.marker)
-            player->RemoveAurasDueToSpell(trick.marker);
+        if (trick.harmful == chosen.harmful && &trick != &chosen && IsTrickOn(player, trick))
+            SetTrickOn(player, trick, false);
 
-    if (!player->HasAura(chosen.marker))
-        player->AddAura(chosen.marker, player);
+    SetTrickOn(player, chosen, true);
+}
+
+// The trick turned on for a kind, if any.
+static BagTrick const* ActiveTrick(Unit const* unit, bool harmful)
+{
+    for (BagTrick const& trick : kTricks)
+        if (trick.harmful == harmful && IsTrickOn(unit, trick))
+            return &trick;
+
+    return nullptr;
 }
 
 // 901170 - Bag of Tricks
@@ -114,7 +135,12 @@ class spell_retail_racials_bag_of_tricks : public SpellScript
         if (!target)
             target = caster;
 
-        if (!caster->IsValidAttackTarget(target) && !caster->IsValidAssistTarget(target))
+        bool harmful = caster->IsValidAttackTarget(target);
+        if (!harmful && !caster->IsValidAssistTarget(target))
+            return SPELL_FAILED_BAD_TARGETS;
+
+        // Nothing of that kind turned on in the bag.
+        if (!ActiveTrick(caster, harmful))
             return SPELL_FAILED_BAD_TARGETS;
 
         return SPELL_CAST_OK;
@@ -191,13 +217,21 @@ class spell_retail_racials_rummage_your_bag : public SpellScript
     }
 };
 
-// The bag Rummage Your Bag puts down. Only its owner can reach into it.
+// The bag Rummage Your Bag puts down. Only its owner can reach into it. Like retail: the first page picks harmful or
+// helpful tricks, the next lists the ones known, and each trick's page turns it on or off.
 class npc_retail_racials_bag_of_tricks : public CreatureScript
 {
 public:
     npc_retail_racials_bag_of_tricks() : CreatureScript("npc_retail_racials_bag_of_tricks") { }
 
-    static constexpr uint32 ACTION_CLOSE = 1000;
+    enum Pages : uint32
+    {
+        SENDER_KIND = GOSSIP_SENDER_MAIN + 1,   // action: 1 harmful, 0 helpful
+        SENDER_TRICK,                           // action: index in kTricks
+        SENDER_ENABLE,
+        SENDER_DISABLE,
+        SENDER_BACK,
+    };
 
     static bool IsOwner(Player* player, Creature* creature)
     {
@@ -205,28 +239,42 @@ public:
         return summon && summon->GetSummonerGUID() == player->GetGUID();
     }
 
-    static void ShowTricks(Player* player, Creature* creature)
+    static void ShowMain(Player* player, Creature* creature)
     {
         ClearGossipMenuFor(player);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Tricks To Harm Your Foes", SENDER_KIND, 1);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Tricks to Help Your Allies", SENDER_KIND, 0);
+        SendGossipMenuFor(player, NPC_TEXT_BAG_MAIN, creature);
+    }
 
-        for (bool harmful : { true, false })
+    static void ShowKind(Player* player, Creature* creature, bool harmful)
+    {
+        ClearGossipMenuFor(player);
+        for (uint32 i = 0; i < std::size(kTricks); ++i)
         {
-            BagTrick const* active = ActiveTrick(player, harmful);
-            for (uint32 i = 0; i < std::size(kTricks); ++i)
-            {
-                BagTrick const& trick = kTricks[i];
-                if (trick.harmful != harmful || !KnowsTrick(player, trick))
-                    continue;
+            BagTrick const& trick = kTricks[i];
+            if (trick.harmful != harmful || !KnowsTrick(player, trick))
+                continue;
 
-                std::string text = std::string(harmful ? "Harmful: " : "Helpful: ") + trick.name;
-                if (&trick == active)
-                    text += " (in use)";
-                AddGossipItemFor(player, harmful ? GOSSIP_ICON_BATTLE : GOSSIP_ICON_INTERACT_1, text, GOSSIP_SENDER_MAIN, i);
-            }
+            std::string text = trick.name;
+            if (IsTrickOn(player, trick))
+                text += " (enabled)";
+            AddGossipItemFor(player, GOSSIP_ICON_CHAT, text, SENDER_TRICK, i);
         }
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
+        SendGossipMenuFor(player, harmful ? NPC_TEXT_BAG_HARMFUL : NPC_TEXT_BAG_HELPFUL, creature);
+    }
 
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Close the bag.", GOSSIP_SENDER_MAIN, ACTION_CLOSE);
-        SendGossipMenuFor(player, NPC_TEXT_BAG_OF_TRICKS, creature);
+    static void ShowTrick(Player* player, Creature* creature, uint32 index)
+    {
+        BagTrick const& trick = kTricks[index];
+        bool on = IsTrickOn(player, trick);
+
+        ClearGossipMenuFor(player);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, on ? "Enable (enabled)" : "Enable", SENDER_ENABLE, index);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, on ? "Disable" : "Disable (disabled)", SENDER_DISABLE, index);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_KIND, trick.harmful ? 1 : 0);
+        SendGossipMenuFor(player, trick.text, creature);
     }
 
     bool OnGossipHello(Player* player, Creature* creature) override
@@ -237,25 +285,46 @@ public:
             return true;
         }
 
-        ShowTricks(player, creature);
+        ShowMain(player, creature);
         return true;
     }
 
-    bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) override
+    bool OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 action) override
     {
-        if (!IsOwner(player, creature) || action == ACTION_CLOSE || action >= std::size(kTricks))
+        if (!IsOwner(player, creature))
         {
             CloseGossipMenuFor(player);
-            if (IsOwner(player, creature))
-                creature->DespawnOrUnsummon();
             return true;
         }
 
-        BagTrick const& trick = kTricks[action];
-        if (KnowsTrick(player, trick))
-            ChooseTrick(player, trick);
+        switch (sender)
+        {
+            case SENDER_KIND:
+                ShowKind(player, creature, action != 0);
+                return true;
+            case SENDER_TRICK:
+            case SENDER_ENABLE:
+            case SENDER_DISABLE:
+            {
+                if (action >= std::size(kTricks) || !KnowsTrick(player, kTricks[action]))
+                    break;
 
-        ShowTricks(player, creature);
+                if (sender == SENDER_ENABLE)
+                    EnableTrick(player, kTricks[action]);
+                else if (sender == SENDER_DISABLE)
+                    SetTrickOn(player, kTricks[action], false);
+
+                ShowTrick(player, creature, action);
+                return true;
+            }
+            case SENDER_BACK:
+                ShowMain(player, creature);
+                return true;
+            default:
+                break;
+        }
+
+        CloseGossipMenuFor(player);
         return true;
     }
 };

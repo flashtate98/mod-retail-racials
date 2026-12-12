@@ -29,9 +29,14 @@ INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`,
 DELETE FROM `creature_model_info` WHERE `DisplayID` = 60245;
 INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
 (60245, 0.5, 1.0, 2, 0);
-DELETE FROM `npc_text` WHERE `ID` = 901170;
+-- The bag's pages: the first, the harmful and helpful lists, and one per trick.
+DELETE FROM `npc_text` WHERE `ID` IN (901170, 901171, 901172, 901180, 901181);
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
-(901170, 'You open your Bag of Tricks and rummage through it. Which harmful and helpful tricks will you keep at the top?', 1);
+(901170, 'Select which of your tricks you want to use when you reach into your Bag of Tricks. You can always make different choices later, and once you''ve discovered a Trick you cannot permanently lose it.', 1),
+(901171, 'Here you can pick from the Tricks you''ve collected that harm your foes. Only one can be enabled at a time; enabling another disables it.', 1),
+(901172, 'Here you can pick from the Tricks you''ve collected that help you and your allies. Only one can be enabled at a time; enabling another disables it.', 1),
+(901180, 'Corrosive Vial$B$BSplash your enemy with corrosive fluid, dealing Nature damage and slowing them. A good reason not to drop your bag!', 1),
+(901181, 'Healing Vial$B$BHeals a friend with Nature magic and quickens their step. Share the wealth!', 1);
 
 DELETE FROM `spell_script_names` WHERE `spell_id` IN (901170, 901176, 901177);
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES

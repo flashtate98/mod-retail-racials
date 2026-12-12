@@ -32,7 +32,7 @@ Racials use 901000 and up, ten IDs per race.
 | Naga (25) | 803 | The user's 900170 Amphibious, 900171 Serpent's Grace and 900172 Tidal Resilience; 900173 Spawn of N'Zoth, 901140 Tidal Whirl (901141 Drenched, 901142 its wave; SpellDurations 9015 and 9016 are server rows). Spell data and SQL only |
 | Broken (26) | 805 | The user's 900190 Hardened Survivor, 900191 Fel-Scarred and 900192 Remnant of the Naaru; 901150 Spirit of Nobundo (901152 its pulse, 901153 Elemental Ward; SpellDuration 9017 is a server row) |
 | Eredar (22) | 806 | The user's 900180 Fel Affinity, 900181 Demonic Insight and 900182 Arcane Acumen; 901160 Fel Spike (901161 its hit, 901162 its bleed; creature 901160, display 60244 and Emotes 9160-9164 for the spike) |
-| Vulpera (13) | 807 | The user's 900160 Fire Resistance; 901170 Bag of Tricks (901171 Corrosive Vial, 901172 Healing Vial; 901173 and 901174 mark the chosen tricks), 901176 Rummage Your Bag (creature 901170, display 60245, npc_text 901170), 901177 Nose For Trouble. No longer gets the Tauren racials (skill line 124) |
+| Vulpera (13) | 807 | The user's 900160 Fire Resistance; 901170 Bag of Tricks (901171 Corrosive Vial, 901172 Healing Vial; 901173 and 901174 mark the starting tricks turned off), 901176 Rummage Your Bag (creature 901170, display 60245, npc_text 901170-901172, 901180-901181), 901177 Nose For Trouble. No longer gets the Tauren racials (skill line 124) |
 
 ## Installing
 
