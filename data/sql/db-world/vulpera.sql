@@ -106,26 +106,22 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901191, 'spell_retail_racials_camping'),
 (901192, 'spell_retail_racials_return_to_camp');
 
--- The camp's tent (display 60246, at 75%): it can't be selected, attacked or turned. The campfire and pack are
--- objects below, so they highlight under the mouse like any campfire. (901192 and 901193 were the first try at them,
--- as creatures.)
+-- The camp is all gameobjects, so the campfire and pack highlight under the mouse like any campfire and the tent can
+-- be solid. (Creatures 901191-901193 were the first try at it.)
 DELETE FROM `creature_template` WHERE `entry` IN (901191, 901192, 901193);
-INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlevel`, `faction`, `npcflag`, `unit_class`,
-    `unit_flags`, `unit_flags2`, `type`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
-(901191, 'Tent', '', 1, 1, 35, 0, 1, 33555202, 32768, 10, '', 0, 0, 0, '');
 DELETE FROM `creature_template_model` WHERE `CreatureID` IN (901191, 901192, 901193);
-INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
-(901191, 0, 60246, 1, 1, 0);
 DELETE FROM `creature_model_info` WHERE `DisplayID` IN (60246, 60247, 60248);
-INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
-(60246, 1.5, 1.5, 2, 0);
 
 -- The campfire: a cooking fire (campfire spell focus 4, within 10 yards) like Basic Campfire, showing the campfire
--- model (GameObjectDisplayInfo 9629). The Caravaneer's Pack: right-click for its menu (display 9630).
-DELETE FROM `gameobject_template` WHERE `entry` IN (901190, 901191);
+-- model (GameObjectDisplayInfo 9629). The Caravaneer's Pack: right-click for its menu (9630). The tent: at 75%, and
+-- it can't be selected (9631).
+DELETE FROM `gameobject_template` WHERE `entry` IN (901190, 901191, 901192);
 INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`, `Data0`, `Data1`, `ScriptName`) VALUES
 (901190, 8, 9629, 'Campfire', 1, 4, 10, ''),
-(901191, 2, 9630, 'Caravaneer''s Pack', 1, 0, 0, 'go_retail_racials_caravaneers_pack');
+(901191, 2, 9630, 'Caravaneer''s Pack', 1, 0, 0, 'go_retail_racials_caravaneers_pack'),
+(901192, 5, 9631, 'Tent', 0.75, 0, 0, '');
+DELETE FROM `gameobject_template_addon` WHERE `entry` = 901192;
+INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES (901192, 0, 16);
 DELETE FROM `npc_text` WHERE `ID` = 901185;
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
 (901185, 'Your caravan gear is packed away in here, ready for the road.', 1);

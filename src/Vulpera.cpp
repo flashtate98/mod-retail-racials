@@ -14,10 +14,10 @@
  * (901173 Corrosive Vial, 901174 Healing Vial); learned tricks will have one that marks them on. The auras are saved
  * with the character and kept through death. With nothing of a kind turned on, Bag of Tricks can't target that kind.
  *
- * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there: the tent
- * (creature 901191, at 75%) behind the Vulpera, so they stand at its entrance, the campfire (gameobject 901190, a
- * cooking fire like Basic Campfire) in front, and the Caravaneer's Pack (gameobject 901191, right-click for its menu)
- * beside it. The tent kicks up dust (901193) as it appears.
+ * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there, all of it
+ * gameobjects: the tent (901192, at 75%, solid if its model has collision) behind the Vulpera, so they stand at its
+ * entrance, the campfire (901190, a cooking fire like Basic Campfire) in front, and the Caravaneer's Pack (901191,
+ * right-click for its menu) beside it. Camp Dust (901193) isn't used yet: doodads have no attachment points for it.
  * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
  * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
  * (ScreenFade.lua), and builds the camp again.
@@ -401,9 +401,9 @@ enum VulperaCamp
     SPELL_RETURN_TO_CAMP = 901192,
     SPELL_CAMP_DUST      = 901193,
 
-    NPC_CAMP_TENT        = 901191,
     GO_CAMP_CAMPFIRE     = 901190,
     GO_CAMP_PACK         = 901191,
+    GO_CAMP_TENT         = 901192,
     NPC_TEXT_CAMP_PACK   = 901185,
 };
 
@@ -419,8 +419,7 @@ struct VulperaCampData : public DataMap::Base
     uint32 mapId = 0;
     Position pos;
 
-    std::vector<ObjectGuid> pieces;    // the tent
-    std::vector<ObjectGuid> objects;   // the campfire and pack
+    std::vector<ObjectGuid> objects;   // the tent, campfire and pack
     Position upAt;
     bool restingHere = false;
     bool buildOnArrival = false;
@@ -470,11 +469,6 @@ static void StopCampResting(Player* player, VulperaCampData* data)
 
 static void PackUpCamp(Player* player, VulperaCampData* data)
 {
-    for (ObjectGuid const& guid : data->pieces)
-        if (Creature* piece = ObjectAccessor::GetCreature(*player, guid))
-            piece->DespawnOrUnsummon();
-    data->pieces.clear();
-
     for (ObjectGuid const& guid : data->objects)
         if (GameObject* object = ObjectAccessor::GetGameObject(*player, guid))
             object->DespawnOrUnsummon();
@@ -510,13 +504,7 @@ static void BuildCamp(Player* player)
     Position pack = place(3.0f, 0.75f);
     pack.SetOrientation(Position::NormalizeOrientation(o + float(M_PI)));
 
-    if (TempSummon* piece = player->SummonCreature(NPC_CAMP_TENT, tent, TEMPSUMMON_TIMED_DESPAWN, CAMP_DURATION_MS + 5000))
-    {
-        data->pieces.push_back(piece->GetGUID());
-        piece->CastSpell(piece, SPELL_CAMP_DUST, true);
-    }
-
-    for (auto const& [entry, pos] : { std::pair{ GO_CAMP_CAMPFIRE, fire }, std::pair{ GO_CAMP_PACK, pack } })
+    for (auto const& [entry, pos] : { std::pair{ GO_CAMP_TENT, tent }, std::pair{ GO_CAMP_CAMPFIRE, fire }, std::pair{ GO_CAMP_PACK, pack } })
         if (GameObject* object = player->SummonGameObject(entry, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
             pos.GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
             data->objects.push_back(object->GetGUID());
@@ -567,7 +555,7 @@ class spell_retail_racials_camping : public AuraScript
             return;
 
         VulperaCampData* data = CampData(player);
-        if (data->pieces.empty())   // a Camping buff without a camp (e.g. after logging back in)
+        if (data->objects.empty())   // a Camping buff without a camp (e.g. after logging back in)
         {
             Remove();
             return;
