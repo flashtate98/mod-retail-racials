@@ -642,6 +642,7 @@ static constexpr float RIDE_ROLL_ON = 16.0f;        // after the Vulpera hops of
 static constexpr float CART_BACK = 4.2f;            // from the cart's middle to its back, where the Vulpera sits
 static constexpr float CART_SPEED = 4.0f;           // yards a second
 static constexpr Milliseconds RIDE_SETTLE = 800ms;  // after a teleport on the same map, for the client to arrive
+static constexpr uint32 DISPLAY_INVISIBLE = 11686;   // the Vulpera wears this between leaving and sitting on the cart
 
 enum VulperaRide
 {
@@ -716,17 +717,24 @@ static void StartCampRide(Player* player)
 {
     VulperaCampData* data = CampData(player);
     if (!data->saved || player->GetMapId() != data->mapId || !player->IsAlive())
+    {
+        player->RestoreDisplayId();
         return;
+    }
 
     CampRide ride = RideFor(player, data->pos);
     TempSummon* cart = player->SummonCreature(NPC_CARAVAN_CART, ride.start, TEMPSUMMON_TIMED_DESPAWN, 30000);
     if (!cart)
+    {
+        player->RestoreDisplayId();
         return;
+    }
 
     auto* ai = dynamic_cast<npc_retail_racials_caravan_cart*>(cart->AI());
     if (!ai)
     {
         cart->DespawnOrUnsummon();
+        player->RestoreDisplayId();
         return;
     }
 
@@ -735,6 +743,14 @@ static void StartCampRide(Player* player)
 
     player->RemoveAurasByType(SPELL_AURA_MOUNTED);
     player->EnterVehicle(cart, 0);
+
+    // Seen again once seated.
+    ObjectGuid guid = player->GetGUID();
+    player->m_Events.AddEventAtOffset([player, guid]()
+    {
+        if (player->IsInWorld() && player->GetGUID() == guid)
+            player->RestoreDisplayId();
+    }, 400ms);
     cart->m_Events.AddEventAtOffset([cart]()
     {
         if (auto* cartAI = dynamic_cast<npc_retail_racials_caravan_cart*>(cart->AI()))
@@ -797,9 +813,11 @@ class spell_retail_racials_return_to_camp : public SpellScript
                 to = RideFor(player, data->pos).start;
 
             player->RemoveAurasByType(SPELL_AURA_MOUNTED);
+            player->SetDisplayId(DISPLAY_INVISIBLE);   // unseen until seated on the cart
             if (!player->TeleportTo(data->mapId, to.GetPositionX(), to.GetPositionY(), to.GetPositionZ(), to.GetOrientation()))
             {
                 data->buildOnArrival = false;
+                player->RestoreDisplayId();
                 return;
             }
 
@@ -870,7 +888,10 @@ public:
 
             VulperaCampData* camp = CampData(player);
             if (!camp->saved || player->GetMapId() != camp->mapId)
+            {
+                player->RestoreDisplayId();
                 return;
+            }
 
             Position start = RideFor(player, camp->pos).start;
             player->NearTeleportTo(start.GetPositionX(), start.GetPositionY(), start.GetPositionZ(), start.GetOrientation());
