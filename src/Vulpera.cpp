@@ -17,8 +17,9 @@
  * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there, all of it
  * gameobjects: the tent (901192, at 75%, solid if its model has collision) behind the Vulpera, so they stand at its
  * entrance, the campfire (901190, a cooking fire like Basic Campfire) in front, and the Caravaneer's Pack (901191,
- * right-click for its menu) beside it. Each piece kicks up dust (901193) as it appears, carried by an invisible
- * helper (creature 901194): the doodads have no attachment points for it.
+ * right-click for its menu) beside it. Dust (901193) goes up first, bigger at the tent and smaller at the pack,
+ * carried by invisible helpers (creature 901194) since the doodads have no attachment points; the camp appears as it
+ * settles.
  * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
  * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
  * (ScreenFade.lua), and builds the camp again.
@@ -413,6 +414,10 @@ static constexpr float CAMP_REST_RANGE = 12.0f;
 static constexpr uint32 CAMP_DURATION_MS = 10 * MINUTE * IN_MILLISECONDS;
 static constexpr Milliseconds CAMP_TELEPORT_DELAY = 500ms;   // the screen fades to black first
 static constexpr float PACK_LIFT = -0.04f;                   // settles the pack on the ground once it lies down
+static constexpr Milliseconds CAMP_DUST_LEAD = 1200ms;       // the camp appears as its dust settles
+static constexpr float DUST_SCALE_TENT = 1.4f;
+static constexpr float DUST_SCALE_CAMPFIRE = 1.0f;
+static constexpr float DUST_SCALE_PACK = 0.6f;
 
 // Where the Vulpera's camp is (saved), and the camp that's up now.
 struct VulperaCampData : public DataMap::Base
@@ -426,6 +431,7 @@ struct VulperaCampData : public DataMap::Base
     Position upAt;
     bool restingHere = false;
     bool buildOnArrival = false;
+    uint32 generation = 0;            // which camp is going up
 };
 
 static VulperaCampData* CampData(Player* player)
@@ -514,19 +520,45 @@ static void BuildCamp(Player* player)
     G3D::Quat packRotation(-std::sin(packHalfYaw) * tip, std::cos(packHalfYaw) * tip, std::sin(packHalfYaw) * tip, std::cos(packHalfYaw) * tip);
     pack.m_positionZ += PACK_LIFT;
 
-    for (auto const& [entry, pos] : { std::pair{ GO_CAMP_TENT, tent }, std::pair{ GO_CAMP_CAMPFIRE, fire }, std::pair{ GO_CAMP_PACK, pack } })
+    struct Piece { uint32 entry; Position pos; G3D::Quat rotation; float dustScale; };
+    std::vector<Piece> pieces =
     {
-        G3D::Quat rotation = entry == GO_CAMP_PACK ? packRotation : G3D::Quat(0.0f, 0.0f, 0.0f, 0.0f);
-        if (GameObject* object = player->SummonGameObject(entry, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
-            pos.GetOrientation(), rotation.x, rotation.y, rotation.z, rotation.w, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
-            data->objects.push_back(object->GetGUID());
+        { GO_CAMP_TENT,     tent, G3D::Quat(0.0f, 0.0f, 0.0f, 0.0f), DUST_SCALE_TENT },
+        { GO_CAMP_CAMPFIRE, fire, G3D::Quat(0.0f, 0.0f, 0.0f, 0.0f), DUST_SCALE_CAMPFIRE },
+        { GO_CAMP_PACK,     pack, packRotation,                      DUST_SCALE_PACK },
+    };
 
-        if (TempSummon* dust = player->SummonCreature(NPC_CAMP_DUST, pos, TEMPSUMMON_TIMED_DESPAWN, 3500))
+    // The dust goes up first, bigger at the tent and smaller at the pack...
+    for (Piece const& piece : pieces)
+        if (TempSummon* dust = player->SummonCreature(NPC_CAMP_DUST, piece.pos, TEMPSUMMON_TIMED_DESPAWN, 3500))
+        {
+            dust->SetObjectScale(piece.dustScale);
             dust->CastSpell(dust, SPELL_CAMP_DUST, true);
-    }
+        }
 
-    data->upAt = at;
-    player->CastSpell(player, SPELL_CAMPING, true);
+    // ...and the camp appears as it settles.
+    uint32 generation = ++data->generation;
+    ObjectGuid guid = player->GetGUID();
+    uint32 mapId = player->GetMapId();
+    Position campAt = at;
+    player->m_Events.AddEventAtOffset([player, guid, generation, mapId, campAt, pieces]()
+    {
+        if (!player->IsInWorld() || player->GetGUID() != guid || player->GetMapId() != mapId)
+            return;
+
+        VulperaCampData* data = CampData(player);
+        if (data->generation != generation)   // another camp went up since
+            return;
+
+        for (Piece const& piece : pieces)
+            if (GameObject* object = player->SummonGameObject(piece.entry, piece.pos.GetPositionX(), piece.pos.GetPositionY(),
+                piece.pos.GetPositionZ(), piece.pos.GetOrientation(), piece.rotation.x, piece.rotation.y, piece.rotation.z,
+                piece.rotation.w, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
+                data->objects.push_back(object->GetGUID());
+
+        data->upAt = campAt;
+        player->CastSpell(player, SPELL_CAMPING, true);
+    }, CAMP_DUST_LEAD);
 }
 
 // 901190 - Make Camp
