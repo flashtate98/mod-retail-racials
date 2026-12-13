@@ -410,6 +410,7 @@ enum VulperaCamp
 static constexpr float CAMP_REST_RANGE = 12.0f;
 static constexpr uint32 CAMP_DURATION_MS = 10 * MINUTE * IN_MILLISECONDS;
 static constexpr Milliseconds CAMP_TELEPORT_DELAY = 500ms;   // the screen fades to black first
+static constexpr float PACK_LIFT = 0.08f;                    // the pack's back, below its origin once it lies down
 
 // Where the Vulpera's camp is (saved), and the camp that's up now.
 struct VulperaCampData : public DataMap::Base
@@ -504,10 +505,20 @@ static void BuildCamp(Player* player)
     Position pack = place(3.0f, 0.75f);
     pack.SetOrientation(Position::NormalizeOrientation(o + float(M_PI)));
 
+    // The pack's model stands upright around its middle; tip it onto its back (90 degrees about its own Y axis) so it
+    // lies on the ground, and lift it by what's then below its origin.
+    float packHalfYaw = pack.GetOrientation() / 2.0f;
+    float const tip = std::sqrt(0.5f);
+    G3D::Quat packRotation(-std::sin(packHalfYaw) * tip, std::cos(packHalfYaw) * tip, std::sin(packHalfYaw) * tip, std::cos(packHalfYaw) * tip);
+    pack.m_positionZ += PACK_LIFT;
+
     for (auto const& [entry, pos] : { std::pair{ GO_CAMP_TENT, tent }, std::pair{ GO_CAMP_CAMPFIRE, fire }, std::pair{ GO_CAMP_PACK, pack } })
+    {
+        G3D::Quat rotation = entry == GO_CAMP_PACK ? packRotation : G3D::Quat(0.0f, 0.0f, 0.0f, 0.0f);
         if (GameObject* object = player->SummonGameObject(entry, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
-            pos.GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
+            pos.GetOrientation(), rotation.x, rotation.y, rotation.z, rotation.w, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
             data->objects.push_back(object->GetGUID());
+    }
 
     data->upAt = at;
     player->CastSpell(player, SPELL_CAMPING, true);
