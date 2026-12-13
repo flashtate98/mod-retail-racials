@@ -572,13 +572,13 @@ class spell_retail_racials_camping : public AuraScript
             return;
         }
 
-        bool near = player->GetMapId() == data->mapId && player->GetExactDist(&data->upAt) <= CAMP_REST_RANGE;
-        if (near && !player->HasRestFlag(REST_FLAG_IN_CITY))
+        bool nearCamp = player->GetMapId() == data->mapId && player->GetExactDist(&data->upAt) <= CAMP_REST_RANGE;
+        if (nearCamp && !player->HasRestFlag(REST_FLAG_IN_CITY))
         {
             player->SetRestFlag(REST_FLAG_IN_CITY);
             data->restingHere = true;
         }
-        else if (!near)
+        else if (!nearCamp)
             StopCampResting(player, data);
     }
 
