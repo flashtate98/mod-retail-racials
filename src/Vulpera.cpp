@@ -15,8 +15,9 @@
  * with the character and kept through death. With nothing of a kind turned on, Bag of Tricks can't target that kind.
  *
  * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there: the tent
- * (creature 901191) behind the Vulpera, so they stand at its entrance, the campfire (901192) in front, with a cooking
- * fire under it (gameobject 901190), and the pack (901193) beside it. Each piece kicks up dust (901193) as it appears.
+ * (creature 901191, at 75%) behind the Vulpera, so they stand at its entrance, the campfire (gameobject 901190, a
+ * cooking fire like Basic Campfire) in front, and the Caravaneer's Pack (gameobject 901191, right-click for its menu)
+ * beside it. The tent kicks up dust (901193) as it appears.
  * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
  * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
  * (ScreenFade.lua), and builds the camp again.
@@ -29,6 +30,7 @@
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "GameObject.h"
+#include "GameObjectScript.h"
 #include "Map.h"
 #include "Player.h"
 #include "PlayerScript.h"
@@ -400,9 +402,9 @@ enum VulperaCamp
     SPELL_CAMP_DUST      = 901193,
 
     NPC_CAMP_TENT        = 901191,
-    NPC_CAMP_CAMPFIRE    = 901192,
-    NPC_CAMP_PACK        = 901193,
-    GO_CAMP_COOKING_FIRE = 901190,
+    GO_CAMP_CAMPFIRE     = 901190,
+    GO_CAMP_PACK         = 901191,
+    NPC_TEXT_CAMP_PACK   = 901185,
 };
 
 static constexpr float CAMP_REST_RANGE = 12.0f;
@@ -417,8 +419,8 @@ struct VulperaCampData : public DataMap::Base
     uint32 mapId = 0;
     Position pos;
 
-    std::vector<ObjectGuid> pieces;
-    ObjectGuid cookingFire;
+    std::vector<ObjectGuid> pieces;    // the tent
+    std::vector<ObjectGuid> objects;   // the campfire and pack
     Position upAt;
     bool restingHere = false;
     bool buildOnArrival = false;
@@ -473,9 +475,10 @@ static void PackUpCamp(Player* player, VulperaCampData* data)
             piece->DespawnOrUnsummon();
     data->pieces.clear();
 
-    if (GameObject* fire = ObjectAccessor::GetGameObject(*player, data->cookingFire))
-        fire->DespawnOrUnsummon();
-    data->cookingFire.Clear();
+    for (ObjectGuid const& guid : data->objects)
+        if (GameObject* object = ObjectAccessor::GetGameObject(*player, guid))
+            object->DespawnOrUnsummon();
+    data->objects.clear();
 
     StopCampResting(player, data);
 }
@@ -507,18 +510,16 @@ static void BuildCamp(Player* player)
     Position pack = place(3.0f, 0.75f);
     pack.SetOrientation(Position::NormalizeOrientation(o + float(M_PI)));
 
-    for (auto const& [entry, pos] : { std::pair{ NPC_CAMP_TENT, tent }, std::pair{ NPC_CAMP_CAMPFIRE, fire }, std::pair{ NPC_CAMP_PACK, pack } })
+    if (TempSummon* piece = player->SummonCreature(NPC_CAMP_TENT, tent, TEMPSUMMON_TIMED_DESPAWN, CAMP_DURATION_MS + 5000))
     {
-        if (TempSummon* piece = player->SummonCreature(entry, pos, TEMPSUMMON_TIMED_DESPAWN, CAMP_DURATION_MS + 5000))
-        {
-            data->pieces.push_back(piece->GetGUID());
-            piece->CastSpell(piece, SPELL_CAMP_DUST, true);
-        }
+        data->pieces.push_back(piece->GetGUID());
+        piece->CastSpell(piece, SPELL_CAMP_DUST, true);
     }
 
-    if (GameObject* cooking = player->SummonGameObject(GO_CAMP_COOKING_FIRE, fire.GetPositionX(), fire.GetPositionY(), fire.GetPositionZ(),
-        o, 0.0f, 0.0f, 0.0f, 0.0f, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
-        data->cookingFire = cooking->GetGUID();
+    for (auto const& [entry, pos] : { std::pair{ GO_CAMP_CAMPFIRE, fire }, std::pair{ GO_CAMP_PACK, pack } })
+        if (GameObject* object = player->SummonGameObject(entry, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
+            pos.GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
+            data->objects.push_back(object->GetGUID());
 
     data->upAt = at;
     player->CastSpell(player, SPELL_CAMPING, true);
@@ -654,6 +655,34 @@ class spell_retail_racials_return_to_camp : public SpellScript
     }
 };
 
+// The Caravaneer's Pack: right-click for its menu. Only its Vulpera can open it. It will hold the Caravan Hyena's
+// canopy once that mount is in.
+class go_retail_racials_caravaneers_pack : public GameObjectScript
+{
+public:
+    go_retail_racials_caravaneers_pack() : GameObjectScript("go_retail_racials_caravaneers_pack") { }
+
+    bool OnGossipHello(Player* player, GameObject* go) override
+    {
+        ClearGossipMenuFor(player);
+        if (go->GetOwnerGUID() != player->GetGUID())
+        {
+            CloseGossipMenuFor(player);
+            return true;
+        }
+
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Close the pack.", GOSSIP_SENDER_MAIN, 0);
+        SendGossipMenuFor(player, NPC_TEXT_CAMP_PACK, go->GetGUID());
+        return true;
+    }
+
+    bool OnGossipSelect(Player* player, GameObject* /*go*/, uint32 /*sender*/, uint32 /*action*/) override
+    {
+        CloseGossipMenuFor(player);
+        return true;
+    }
+};
+
 // Return to Camp to another map: the camp goes up once the Vulpera arrives.
 class player_retail_racials_vulpera_camp : public PlayerScript
 {
@@ -681,4 +710,5 @@ void AddSC_racials_vulpera()
     RegisterSpellScript(spell_retail_racials_camping);
     RegisterSpellScript(spell_retail_racials_return_to_camp);
     new player_retail_racials_vulpera_camp();
+    new go_retail_racials_caravaneers_pack();
 }
