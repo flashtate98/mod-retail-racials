@@ -14,12 +14,24 @@
  * (901173 Corrosive Vial, 901174 Healing Vial); learned tricks will have one that marks them on. The auras are saved
  * with the character and kept through death. With nothing of a kind turned on, Bag of Tricks can't target that kind.
  *
+ * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there: the tent
+ * (creature 901191) behind the Vulpera, so they stand at its entrance, the campfire (901192) in front, with a cooking
+ * fire under it (gameobject 901190), and the pack (901193) beside it. Each piece kicks up dust (901193) as it appears.
+ * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
+ * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
+ * (ScreenFade.lua), and builds the camp again.
+ *
  * Nose For Trouble (901177): the first damage each enemy deals to the Vulpera is reduced by 5% of their maximum
  * health. It forgets those enemies once the Vulpera is out of combat.
  */
 
 #include "CreatureScript.h"
+#include "DatabaseEnv.h"
+#include "DBCStores.h"
+#include "GameObject.h"
+#include "Map.h"
 #include "Player.h"
+#include "PlayerScript.h"
 #include "RetailRacials.h"
 #include "ScriptedGossip.h"
 #include "SpellAuraEffects.h"
@@ -377,10 +389,296 @@ private:
     std::unordered_set<ObjectGuid> _seen;
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Make Camp, Camping, Return to Camp
+
+enum VulperaCamp
+{
+    SPELL_MAKE_CAMP      = 901190,
+    SPELL_CAMPING        = 901191,
+    SPELL_RETURN_TO_CAMP = 901192,
+    SPELL_CAMP_DUST      = 901193,
+
+    NPC_CAMP_TENT        = 901191,
+    NPC_CAMP_CAMPFIRE    = 901192,
+    NPC_CAMP_PACK        = 901193,
+    GO_CAMP_COOKING_FIRE = 901190,
+};
+
+static constexpr float CAMP_REST_RANGE = 12.0f;
+static constexpr uint32 CAMP_DURATION_MS = 10 * MINUTE * IN_MILLISECONDS;
+static constexpr Milliseconds CAMP_TELEPORT_DELAY = 500ms;   // the screen fades to black first
+
+// Where the Vulpera's camp is (saved), and the camp that's up now.
+struct VulperaCampData : public DataMap::Base
+{
+    bool loaded = false;
+    bool saved = false;
+    uint32 mapId = 0;
+    Position pos;
+
+    std::vector<ObjectGuid> pieces;
+    ObjectGuid cookingFire;
+    Position upAt;
+    bool restingHere = false;
+    bool buildOnArrival = false;
+};
+
+static VulperaCampData* CampData(Player* player)
+{
+    VulperaCampData* data = player->CustomData.GetDefault<VulperaCampData>("RetailRacialsCamp");
+    if (!data->loaded)
+    {
+        data->loaded = true;
+        if (QueryResult result = CharacterDatabase.Query("SELECT `map`, `x`, `y`, `z`, `o` FROM `retail_racials_camp` WHERE `guid` = {}",
+            player->GetGUID().GetCounter()))
+        {
+            Field* fields = result->Fetch();
+            data->saved = true;
+            data->mapId = fields[0].Get<uint32>();
+            data->pos.Relocate(fields[1].Get<float>(), fields[2].Get<float>(), fields[3].Get<float>(), fields[4].Get<float>());
+        }
+    }
+
+    return data;
+}
+
+static void SaveCamp(Player* player, VulperaCampData* data)
+{
+    data->saved = true;
+    data->mapId = player->GetMapId();
+    data->pos.Relocate(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ(), player->GetOrientation());
+    CharacterDatabase.Execute("REPLACE INTO `retail_racials_camp` (`guid`, `map`, `x`, `y`, `z`, `o`) VALUES ({}, {}, {}, {}, {}, {})",
+        player->GetGUID().GetCounter(), data->mapId, data->pos.GetPositionX(), data->pos.GetPositionY(), data->pos.GetPositionZ(),
+        data->pos.GetOrientation());
+}
+
+static bool InCapital(Player* player)
+{
+    AreaTableEntry const* zone = sAreaTableStore.LookupEntry(player->GetZoneId());
+    return zone && (zone->flags & AREA_FLAG_CAPITAL);
+}
+
+static void StopCampResting(Player* player, VulperaCampData* data)
+{
+    if (data->restingHere && !InCapital(player))
+        player->RemoveRestFlag(REST_FLAG_IN_CITY);
+    data->restingHere = false;
+}
+
+static void PackUpCamp(Player* player, VulperaCampData* data)
+{
+    for (ObjectGuid const& guid : data->pieces)
+        if (Creature* piece = ObjectAccessor::GetCreature(*player, guid))
+            piece->DespawnOrUnsummon();
+    data->pieces.clear();
+
+    if (GameObject* fire = ObjectAccessor::GetGameObject(*player, data->cookingFire))
+        fire->DespawnOrUnsummon();
+    data->cookingFire.Clear();
+
+    StopCampResting(player, data);
+}
+
+// The camp at the saved spot: the tent behind, its entrance where the Vulpera stood; the campfire in front; the pack
+// beside it.
+static void BuildCamp(Player* player)
+{
+    VulperaCampData* data = CampData(player);
+    if (!data->saved || player->GetMapId() != data->mapId)
+        return;
+
+    player->RemoveAurasDueToSpell(SPELL_CAMPING);   // packs up any camp still out
+    PackUpCamp(player, data);
+
+    Position const& at = data->pos;
+    float o = at.GetOrientation();
+    auto place = [&](float distance, float angle) -> Position
+    {
+        Position p(at.GetPositionX() + distance * std::cos(o + angle), at.GetPositionY() + distance * std::sin(o + angle), at.GetPositionZ(), o);
+        p.m_positionZ = player->GetMap()->GetHeight(player->GetPhaseMask(), p.GetPositionX(), p.GetPositionY(), at.GetPositionZ() + 2.0f);
+        if (p.m_positionZ <= INVALID_HEIGHT)
+            p.m_positionZ = at.GetPositionZ();
+        return p;
+    };
+
+    Position tent = place(2.5f, float(M_PI));
+    Position fire = place(3.0f, 0.0f);
+    Position pack = place(3.0f, 0.75f);
+    pack.SetOrientation(Position::NormalizeOrientation(o + float(M_PI)));
+
+    for (auto const& [entry, pos] : { std::pair{ NPC_CAMP_TENT, tent }, std::pair{ NPC_CAMP_CAMPFIRE, fire }, std::pair{ NPC_CAMP_PACK, pack } })
+    {
+        if (TempSummon* piece = player->SummonCreature(entry, pos, TEMPSUMMON_TIMED_DESPAWN, CAMP_DURATION_MS + 5000))
+        {
+            data->pieces.push_back(piece->GetGUID());
+            piece->CastSpell(piece, SPELL_CAMP_DUST, true);
+        }
+    }
+
+    if (GameObject* cooking = player->SummonGameObject(GO_CAMP_COOKING_FIRE, fire.GetPositionX(), fire.GetPositionY(), fire.GetPositionZ(),
+        o, 0.0f, 0.0f, 0.0f, 0.0f, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
+        data->cookingFire = cooking->GetGUID();
+
+    data->upAt = at;
+    player->CastSpell(player, SPELL_CAMPING, true);
+}
+
+// 901190 - Make Camp
+class spell_retail_racials_make_camp : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_make_camp);
+
+    SpellCastResult CheckPlace()
+    {
+        Unit* caster = GetCaster();
+        if (!caster->ToPlayer() || caster->GetMap()->Instanceable() || caster->GetTransport())
+            return SPELL_FAILED_NOT_HERE;
+        return SPELL_CAST_OK;
+    }
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player)
+            return;
+
+        SaveCamp(player, CampData(player));
+        BuildCamp(player);
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_retail_racials_make_camp::CheckPlace);
+        OnEffectHit += SpellEffectFn(spell_retail_racials_make_camp::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
+// 901191 - Camping: resting near the tent; the camp goes when it does.
+class spell_retail_racials_camping : public AuraScript
+{
+    PrepareAuraScript(spell_retail_racials_camping);
+
+    void Tick(AuraEffect const* /*aurEff*/)
+    {
+        Player* player = GetTarget()->ToPlayer();
+        if (!player)
+            return;
+
+        VulperaCampData* data = CampData(player);
+        if (data->pieces.empty())   // a Camping buff without a camp (e.g. after logging back in)
+        {
+            Remove();
+            return;
+        }
+
+        bool near = player->GetMapId() == data->mapId && player->GetExactDist(&data->upAt) <= CAMP_REST_RANGE;
+        if (near && !player->HasRestFlag(REST_FLAG_IN_CITY))
+        {
+            player->SetRestFlag(REST_FLAG_IN_CITY);
+            data->restingHere = true;
+        }
+        else if (!near)
+            StopCampResting(player, data);
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Player* player = GetTarget()->ToPlayer())
+            PackUpCamp(player, CampData(player));
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_retail_racials_camping::Tick, EFFECT_1, SPELL_AURA_PERIODIC_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_retail_racials_camping::HandleRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 901192 - Return to Camp
+class spell_retail_racials_return_to_camp : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_return_to_camp);
+
+    SpellCastResult CheckCamp()
+    {
+        Player* player = GetCaster()->ToPlayer();
+        if (!player)
+            return SPELL_FAILED_DONT_REPORT;
+
+        if (player->GetMap()->IsBattlegroundOrArena())
+            return SPELL_FAILED_NOT_HERE;
+
+        if (!CampData(player)->saved)
+        {
+            player->GetSession()->SendAreaTriggerMessage("You haven't made a camp yet.");
+            return SPELL_FAILED_DONT_REPORT;
+        }
+
+        return SPELL_CAST_OK;
+    }
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!player)
+            return;
+
+        ObjectGuid guid = player->GetGUID();
+        player->m_Events.AddEventAtOffset([player, guid]()
+        {
+            if (!player->IsInWorld() || player->GetGUID() != guid)
+                return;
+
+            VulperaCampData* data = CampData(player);
+            if (!data->saved)
+                return;
+
+            bool sameMap = player->GetMapId() == data->mapId;
+            data->buildOnArrival = !sameMap;
+            if (!player->TeleportTo(data->mapId, data->pos.GetPositionX(), data->pos.GetPositionY(), data->pos.GetPositionZ(), data->pos.GetOrientation()))
+            {
+                data->buildOnArrival = false;
+                return;
+            }
+
+            if (sameMap)
+                BuildCamp(player);
+        }, CAMP_TELEPORT_DELAY);
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_retail_racials_return_to_camp::CheckCamp);
+        OnEffectHit += SpellEffectFn(spell_retail_racials_return_to_camp::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
+// Return to Camp to another map: the camp goes up once the Vulpera arrives.
+class player_retail_racials_vulpera_camp : public PlayerScript
+{
+public:
+    player_retail_racials_vulpera_camp() : PlayerScript("player_retail_racials_vulpera_camp", { PLAYERHOOK_ON_MAP_CHANGED }) { }
+
+    void OnPlayerMapChanged(Player* player) override
+    {
+        VulperaCampData* data = player->CustomData.Get<VulperaCampData>("RetailRacialsCamp");
+        if (!data || !data->buildOnArrival)
+            return;
+
+        data->buildOnArrival = false;
+        BuildCamp(player);
+    }
+};
+
 void AddSC_racials_vulpera()
 {
     RegisterSpellScript(spell_retail_racials_bag_of_tricks);
     RegisterSpellScript(spell_retail_racials_rummage_your_bag);
     new npc_retail_racials_bag_of_tricks();
     RegisterSpellScript(spell_retail_racials_nose_for_trouble);
+    RegisterSpellScript(spell_retail_racials_make_camp);
+    RegisterSpellScript(spell_retail_racials_camping);
+    RegisterSpellScript(spell_retail_racials_return_to_camp);
+    new player_retail_racials_vulpera_camp();
 }

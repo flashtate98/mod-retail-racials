@@ -93,3 +93,40 @@ INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
 (901182, 'Flames of Fury$B$BBlast your enemy with the FLAMES, dealing Fire damage and slowing them.', 1),
 (901183, 'Sinister Shadows$B$BTorment the enemy with sinister power, dealing Shadow damage and slowing them.', 1),
 (901184, 'Holy Relic$B$BHeals a friend with Holy magic and quickens their step. Share the wealth!', 1);
+
+-- Make Camp and Return to Camp (src/Vulpera.cpp). Camping (901191) lasts 10 minutes (SpellDuration 9018); Camp
+-- Dust (901193) 2.5 sec (9013, added with the Earthen racials and again here in case).
+DELETE FROM `spellduration_dbc` WHERE `ID` IN (9013, 9018);
+INSERT INTO `spellduration_dbc` (`ID`, `Duration`, `DurationPerLevel`, `MaxDuration`) VALUES
+(9013, 2500, 0, 2500),
+(9018, 600000, 0, 600000);
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (901190, 901191, 901192);
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(901190, 'spell_retail_racials_make_camp'),
+(901191, 'spell_retail_racials_camping'),
+(901192, 'spell_retail_racials_return_to_camp');
+
+-- The camp: the tent can't be selected; the campfire and pack can (they light up under the mouse). None can be
+-- attacked or turn. Displays 60246-60248.
+DELETE FROM `creature_template` WHERE `entry` IN (901191, 901192, 901193);
+INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlevel`, `faction`, `npcflag`, `unit_class`,
+    `unit_flags`, `unit_flags2`, `type`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
+(901191, 'Tent', '', 1, 1, 35, 0, 1, 33555202, 32768, 10, '', 0, 0, 0, ''),
+(901192, 'Campfire', '', 1, 1, 35, 0, 1, 770, 32768, 10, '', 0, 0, 0, ''),
+(901193, 'Caravaneer''s Pack', '', 1, 1, 35, 0, 1, 770, 32768, 10, '', 0, 0, 0, '');
+DELETE FROM `creature_template_model` WHERE `CreatureID` IN (901191, 901192, 901193);
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
+(901191, 0, 60246, 1, 1, 0),
+(901192, 0, 60247, 1, 1, 0),
+(901193, 0, 60248, 1, 1, 0);
+DELETE FROM `creature_model_info` WHERE `DisplayID` IN (60246, 60247, 60248);
+INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
+(60246, 2.0, 1.5, 2, 0),
+(60247, 0.8, 1.0, 2, 0),
+(60248, 0.4, 1.0, 2, 0);
+
+-- The cooking fire under the campfire: an invisible campfire spell focus (focus 4, within 10 yards), like the one
+-- under Basic Campfire.
+DELETE FROM `gameobject_template` WHERE `entry` = 901190;
+INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`, `Data0`, `Data1`) VALUES
+(901190, 8, 0, 'Campfire', 1, 4, 10);
