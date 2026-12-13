@@ -22,7 +22,8 @@
  * settles.
  * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
  * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
- * (ScreenFade.lua), and builds the camp again.
+ * (ScreenFade.lua, which also hides the UI for the ride): the camp goes up again, and they ride in on the back of the
+ * caravan cart (creature 901195, vehicle 775, seat 7771), which sets them down beside the camp and rolls on.
  *
  * Nose For Trouble (901177): the first damage each enemy deals to the Vulpera is reduced by 5% of their maximum
  * health. It forgets those enemies once the Vulpera is out of combat.
@@ -35,6 +36,7 @@
 #include "GameObjectScript.h"
 #include "Map.h"
 #include "Player.h"
+#include "PassiveAI.h"
 #include "PlayerScript.h"
 #include "RetailRacials.h"
 #include "ScriptedGossip.h"
@@ -632,6 +634,121 @@ class spell_retail_racials_camping : public AuraScript
     }
 };
 
+// The caravan ride back: the cart (creature 901195, a vehicle) comes along a lane beside the camp with the Vulpera on
+// its back, sets them down by the camp, and rolls on out of sight.
+static constexpr float RIDE_LANE_OFFSET = 5.0f;     // the lane, to the camp's right
+static constexpr float RIDE_LEAD_IN = 16.0f;        // about four seconds of riding
+static constexpr float RIDE_ROLL_ON = 16.0f;        // after the Vulpera hops off
+static constexpr float CART_BACK = 4.2f;            // from the cart's middle to its back, where the Vulpera sits
+static constexpr float CART_SPEED = 4.0f;           // yards a second
+static constexpr Milliseconds RIDE_SETTLE = 800ms;  // after a teleport on the same map, for the client to arrive
+
+enum VulperaRide
+{
+    NPC_CARAVAN_CART  = 901195,
+    POINT_CART_STOP   = 1,
+    POINT_CART_GONE   = 2,
+};
+
+struct CampRide
+{
+    Position start, stop, gone, hopOff;
+};
+
+static CampRide RideFor(Player* player, Position const& camp)
+{
+    float o = camp.GetOrientation();
+    float dx = std::cos(o), dy = std::sin(o);
+    float rx = std::cos(o - float(M_PI) / 2.0f), ry = std::sin(o - float(M_PI) / 2.0f);
+    float laneX = camp.GetPositionX() + rx * RIDE_LANE_OFFSET, laneY = camp.GetPositionY() + ry * RIDE_LANE_OFFSET;
+
+    auto ground = [&](float x, float y, float orientation) -> Position
+    {
+        float z = player->GetMap()->GetHeight(player->GetPhaseMask(), x, y, camp.GetPositionZ() + 2.0f);
+        return Position(x, y, z > INVALID_HEIGHT ? z : camp.GetPositionZ(), orientation);
+    };
+
+    CampRide ride;
+    // The cart stops with its back level with the camp.
+    float stopX = laneX + dx * CART_BACK, stopY = laneY + dy * CART_BACK;
+    ride.start = ground(stopX - dx * RIDE_LEAD_IN, stopY - dy * RIDE_LEAD_IN, o);
+    ride.stop = ground(stopX, stopY, o);
+    ride.gone = ground(stopX + dx * RIDE_ROLL_ON, stopY + dy * RIDE_ROLL_ON, o);
+    float hopX = laneX - dx * 1.5f, hopY = laneY - dy * 1.5f;
+    ride.hopOff = ground(hopX, hopY, std::atan2(camp.GetPositionY() - hopY, camp.GetPositionX() - hopX));
+    return ride;
+}
+
+struct npc_retail_racials_caravan_cart : public NullCreatureAI
+{
+    npc_retail_racials_caravan_cart(Creature* creature) : NullCreatureAI(creature) { }
+
+    ObjectGuid rider;
+    CampRide ride;
+
+    void Roll()
+    {
+        me->GetMotionMaster()->MovePoint(POINT_CART_STOP, ride.stop, FORCED_MOVEMENT_WALK, CART_SPEED);
+    }
+
+    void MovementInform(uint32 type, uint32 id) override
+    {
+        if (type != POINT_MOTION_TYPE)
+            return;
+
+        if (id == POINT_CART_STOP)
+        {
+            if (Player* player = ObjectAccessor::GetPlayer(*me, rider))
+                if (player->GetVehicleBase() == me)
+                    player->ExitVehicle(&ride.hopOff);
+
+            me->m_Events.AddEventAtOffset([this]()
+            {
+                me->GetMotionMaster()->MovePoint(POINT_CART_GONE, ride.gone, FORCED_MOVEMENT_WALK, CART_SPEED);
+            }, 600ms);
+        }
+        else if (id == POINT_CART_GONE)
+            me->DespawnOrUnsummon();
+    }
+};
+
+static void StartCampRide(Player* player)
+{
+    VulperaCampData* data = CampData(player);
+    if (!data->saved || player->GetMapId() != data->mapId || !player->IsAlive())
+        return;
+
+    CampRide ride = RideFor(player, data->pos);
+    TempSummon* cart = player->SummonCreature(NPC_CARAVAN_CART, ride.start, TEMPSUMMON_TIMED_DESPAWN, 30000);
+    if (!cart)
+        return;
+
+    auto* ai = dynamic_cast<npc_retail_racials_caravan_cart*>(cart->AI());
+    if (!ai)
+    {
+        cart->DespawnOrUnsummon();
+        return;
+    }
+
+    ai->rider = player->GetGUID();
+    ai->ride = ride;
+
+    player->RemoveAurasByType(SPELL_AURA_MOUNTED);
+    player->EnterVehicle(cart, 0);
+    cart->m_Events.AddEventAtOffset([cart]()
+    {
+        if (auto* cartAI = dynamic_cast<npc_retail_racials_caravan_cart*>(cart->AI()))
+            cartAI->Roll();
+    }, 300ms);
+}
+
+// Both ways into the ride: the camp goes up as the Vulpera arrives, and they come in on the cart.
+static void ArriveAtCamp(Player* player)
+{
+    BuildCamp(player);
+    StartCampRide(player);
+}
+
 // 901192 - Return to Camp
 class spell_retail_racials_return_to_camp : public SpellScript
 {
@@ -673,14 +790,25 @@ class spell_retail_racials_return_to_camp : public SpellScript
 
             bool sameMap = player->GetMapId() == data->mapId;
             data->buildOnArrival = !sameMap;
-            if (!player->TeleportTo(data->mapId, data->pos.GetPositionX(), data->pos.GetPositionY(), data->pos.GetPositionZ(), data->pos.GetOrientation()))
+
+            // Arrive where the cart's ride begins; on another map, that's worked out from the camp itself.
+            Position to = data->pos;
+            if (sameMap)
+                to = RideFor(player, data->pos).start;
+
+            player->RemoveAurasByType(SPELL_AURA_MOUNTED);
+            if (!player->TeleportTo(data->mapId, to.GetPositionX(), to.GetPositionY(), to.GetPositionZ(), to.GetOrientation()))
             {
                 data->buildOnArrival = false;
                 return;
             }
 
             if (sameMap)
-                BuildCamp(player);
+                player->m_Events.AddEventAtOffset([player, guid]()
+                {
+                    if (player->IsInWorld() && player->GetGUID() == guid)
+                        ArriveAtCamp(player);
+                }, RIDE_SETTLE);
         }, CAMP_TELEPORT_DELAY);
     }
 
@@ -732,7 +860,26 @@ public:
             return;
 
         data->buildOnArrival = false;
-        BuildCamp(player);
+
+        // From another map they land at the camp itself; step back to where the cart's ride begins, then ride in.
+        ObjectGuid guid = player->GetGUID();
+        player->m_Events.AddEventAtOffset([player, guid]()
+        {
+            if (!player->IsInWorld() || player->GetGUID() != guid)
+                return;
+
+            VulperaCampData* camp = CampData(player);
+            if (!camp->saved || player->GetMapId() != camp->mapId)
+                return;
+
+            Position start = RideFor(player, camp->pos).start;
+            player->NearTeleportTo(start.GetPositionX(), start.GetPositionY(), start.GetPositionZ(), start.GetOrientation());
+            player->m_Events.AddEventAtOffset([player, guid]()
+            {
+                if (player->IsInWorld() && player->GetGUID() == guid)
+                    ArriveAtCamp(player);
+            }, RIDE_SETTLE);
+        }, 200ms);
     }
 };
 
@@ -747,4 +894,5 @@ void AddSC_racials_vulpera()
     RegisterSpellScript(spell_retail_racials_return_to_camp);
     new player_retail_racials_vulpera_camp();
     new go_retail_racials_caravaneers_pack();
+    RegisterCreatureAI(npc_retail_racials_caravan_cart);
 }

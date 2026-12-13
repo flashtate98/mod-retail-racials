@@ -132,6 +132,19 @@ DELETE FROM `creature_template_model` WHERE `CreatureID` = 901194;
 INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
 (901194, 0, 11686, 1, 1, 0);
 
+-- Return to Camp's ride in: the caravan cart (display 60249), a vehicle (Vehicle 775) with one seat on its back
+-- (VehicleSeat 7771). It can't be selected or attacked; its script drives it past the camp.
+DELETE FROM `creature_template` WHERE `entry` = 901195;
+INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlevel`, `faction`, `npcflag`, `unit_class`,
+    `unit_flags`, `unit_flags2`, `type`, `VehicleId`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
+(901195, 'Caravan Cart', '', 1, 1, 35, 0, 1, 33555202, 0, 10, 775, '', 0, 0, 0, 'npc_retail_racials_caravan_cart');
+DELETE FROM `creature_template_model` WHERE `CreatureID` = 901195;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
+(901195, 0, 60249, 1, 1, 0);
+DELETE FROM `creature_model_info` WHERE `DisplayID` = 60249;
+INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
+(60249, 2.5, 2.0, 2, 0);
+
 DELETE FROM `npc_text` WHERE `ID` = 901185;
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
 (901185, 'Your caravan gear is packed away in here, ready for the road.', 1);
