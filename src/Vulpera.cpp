@@ -17,7 +17,8 @@
  * Make Camp (901190) saves the spot (characters table retail_racials_camp) and builds the camp there, all of it
  * gameobjects: the tent (901192, at 75%, solid if its model has collision) behind the Vulpera, so they stand at its
  * entrance, the campfire (901190, a cooking fire like Basic Campfire) in front, and the Caravaneer's Pack (901191,
- * right-click for its menu) beside it. Camp Dust (901193) isn't used yet: doodads have no attachment points for it.
+ * right-click for its menu) beside it. Each piece kicks up dust (901193) as it appears, carried by an invisible
+ * helper (creature 901194): the doodads have no attachment points for it.
  * Camping (901191) lasts 10 minutes and keeps the Vulpera resting near the tent; when it ends or is cancelled, the
  * camp is packed away. Return to Camp (901192) takes them back, half a second after the cast so the screen can fade
  * (ScreenFade.lua), and builds the camp again.
@@ -404,13 +405,14 @@ enum VulperaCamp
     GO_CAMP_CAMPFIRE     = 901190,
     GO_CAMP_PACK         = 901191,
     GO_CAMP_TENT         = 901192,
+    NPC_CAMP_DUST        = 901194,
     NPC_TEXT_CAMP_PACK   = 901185,
 };
 
 static constexpr float CAMP_REST_RANGE = 12.0f;
 static constexpr uint32 CAMP_DURATION_MS = 10 * MINUTE * IN_MILLISECONDS;
 static constexpr Milliseconds CAMP_TELEPORT_DELAY = 500ms;   // the screen fades to black first
-static constexpr float PACK_LIFT = 0.08f;                    // the pack's back, below its origin once it lies down
+static constexpr float PACK_LIFT = -0.04f;                   // settles the pack on the ground once it lies down
 
 // Where the Vulpera's camp is (saved), and the camp that's up now.
 struct VulperaCampData : public DataMap::Base
@@ -518,6 +520,9 @@ static void BuildCamp(Player* player)
         if (GameObject* object = player->SummonGameObject(entry, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(),
             pos.GetOrientation(), rotation.x, rotation.y, rotation.z, rotation.w, CAMP_DURATION_MS / IN_MILLISECONDS + 5))
             data->objects.push_back(object->GetGUID());
+
+        if (TempSummon* dust = player->SummonCreature(NPC_CAMP_DUST, pos, TEMPSUMMON_TIMED_DESPAWN, 3500))
+            dust->CastSpell(dust, SPELL_CAMP_DUST, true);
     }
 
     data->upAt = at;

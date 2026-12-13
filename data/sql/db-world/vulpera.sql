@@ -122,6 +122,16 @@ INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `size`,
 (901192, 5, 9631, 'Tent', 0.75, 0, 0, '');
 DELETE FROM `gameobject_template_addon` WHERE `entry` = 901192;
 INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`) VALUES (901192, 0, 16);
+-- The dust as each piece appears needs attachment points the doodads don't have, so an invisible helper (the
+-- Invisible Stalker's display 11686) carries it for a few seconds.
+DELETE FROM `creature_template` WHERE `entry` = 901194;
+INSERT INTO `creature_template` (`entry`, `name`, `subname`, `minlevel`, `maxlevel`, `faction`, `npcflag`, `unit_class`,
+    `unit_flags`, `unit_flags2`, `type`, `AIName`, `MovementType`, `RegenHealth`, `flags_extra`, `ScriptName`) VALUES
+(901194, 'Camp Dust', '', 1, 1, 35, 0, 1, 33555202, 32768, 10, '', 0, 0, 0, '');
+DELETE FROM `creature_template_model` WHERE `CreatureID` = 901194;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES
+(901194, 0, 11686, 1, 1, 0);
+
 DELETE FROM `npc_text` WHERE `ID` = 901185;
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
 (901185, 'Your caravan gear is packed away in here, ready for the road.', 1);
