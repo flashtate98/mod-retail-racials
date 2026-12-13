@@ -145,6 +145,11 @@ DELETE FROM `creature_model_info` WHERE `DisplayID` = 60249;
 INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
 (60249, 2.5, 2.0, 2, 0);
 
+-- Hopping off the cart's back: a yard and a half behind it (seat 7771). AzerothCore only takes exit points from here.
+DELETE FROM `vehicle_seat_addon` WHERE `SeatEntry` = 7771;
+INSERT INTO `vehicle_seat_addon` (`SeatEntry`, `SeatOrientation`, `ExitParamX`, `ExitParamY`, `ExitParamZ`, `ExitParamO`, `ExitParamValue`) VALUES
+(7771, 0, -5.7, 0, 0.5, 0, 1);
+
 DELETE FROM `npc_text` WHERE `ID` = 901185;
 INSERT INTO `npc_text` (`ID`, `text0_0`, `Probability0`) VALUES
 (901185, 'Your caravan gear is packed away in here, ready for the road.', 1);

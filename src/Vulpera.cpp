@@ -653,7 +653,7 @@ enum VulperaRide
 
 struct CampRide
 {
-    Position start, stop, gone, hopOff;
+    Position start, stop, gone;
 };
 
 static CampRide RideFor(Player* player, Position const& camp)
@@ -675,8 +675,6 @@ static CampRide RideFor(Player* player, Position const& camp)
     ride.start = ground(stopX - dx * RIDE_LEAD_IN, stopY - dy * RIDE_LEAD_IN, o);
     ride.stop = ground(stopX, stopY, o);
     ride.gone = ground(stopX + dx * RIDE_ROLL_ON, stopY + dy * RIDE_ROLL_ON, o);
-    float hopX = laneX - dx * 1.5f, hopY = laneY - dy * 1.5f;
-    ride.hopOff = ground(hopX, hopY, std::atan2(camp.GetPositionY() - hopY, camp.GetPositionX() - hopX));
     return ride;
 }
 
@@ -699,9 +697,10 @@ struct npc_retail_racials_caravan_cart : public NullCreatureAI
 
         if (id == POINT_CART_STOP)
         {
+            // Where they land is vehicle_seat_addon's: the core ignores an exit position given here.
             if (Player* player = ObjectAccessor::GetPlayer(*me, rider))
                 if (player->GetVehicleBase() == me)
-                    player->ExitVehicle(&ride.hopOff);
+                    player->ExitVehicle();
 
             me->m_Events.AddEventAtOffset([this]()
             {
