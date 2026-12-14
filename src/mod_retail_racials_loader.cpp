@@ -15,6 +15,7 @@ void AddSC_racials_earthen();
 void AddSC_racials_broken();
 void AddSC_racials_eredar();
 void AddSC_racials_vulpera();
+void AddSC_racials_zandalari();
 
 void Addmod_retail_racialsScripts()
 {
@@ -33,4 +34,5 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_broken();
     AddSC_racials_eredar();
     AddSC_racials_vulpera();
+    AddSC_racials_zandalari();
 }
