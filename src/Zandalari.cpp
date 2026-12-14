@@ -102,17 +102,17 @@ public:
             return;
         }
 
-        std::vector<Player*> near;
+        std::vector<Player*> sharers;
         for (GroupReference* itr = group->GetFirstMember(); itr; itr = itr->next())
             if (Player* member = itr->GetSource())
                 if (player->IsAtLootRewardDistance(member))
-                    near.push_back(member);
+                    sharers.push_back(member);
 
-        if (near.empty())
+        if (sharers.empty())
             return;
 
-        uint32 share = loot->gold / near.size();
-        for (Player* member : near)
+        uint32 share = loot->gold / sharers.size();
+        for (Player* member : sharers)
             if (HasCityOfGold(member))
                 if (uint32 bonus = Bonus(share))
                     member->ModifyMoney(bonus);
