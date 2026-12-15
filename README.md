@@ -56,10 +56,10 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901020 | Bull Rush | Active | Charge forward for 1 sec, knocking down enemies in your path for 1.5 sec. |
 | 901023 | Rugged Tenacity | Passive | Each attack's damage reduced by a small amount, more with higher health. |
 | 901024 | Mountaineer | Passive | Damage and healing done increased. |
-| 901025 | Pride of Ironhorn | Passive | Mining skill increased, and you mine faster. |
+| 901025 | Pride of Ironhorn | Passive | Mining skill increased, and you mine 25% faster. |
 | 901026 | Waste Not, Want Not | Passive | Chance to loot extra meat and fish. |
 
-- **Extras:** 901021 Bull Rush's charge, 901022 its knockdown.
+- **Extras:** 901021 Bull Rush's charge, 901022 its knockdown; 901027 Pride of Ironhorn's mining speed (`CastSpeed.cpp`).
 
 ### Nightborne (race 14, skill line 792)
 
@@ -137,7 +137,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901086 | Forged in Flames | Passive | Physical damage taken reduced. |
 | 901087 | Dungeon Delver | Passive | Move faster while indoors. |
 
-- **Extras:** 901082–901084 Fireblood's pieces; 901088 Dungeon Delver's speed; 901089 Mass Production's speed. The
+- **Extras:** 901082–901084 Fireblood's pieces; 901088 Dungeon Delver's speed; 901089 Mass Production's speed (`CastSpeed.cpp`). The
   summoned and arrival machine is gameobject 901080 (display 9628). Destinations are dormant machines,
   gameobject 901081 (display 9627), placed with `.gobject add 901081`; a Dark Iron unlocks one by clicking it, and
   unlocks are saved per character (characters database).
@@ -273,9 +273,27 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   No longer gets the Troll racials (skill line 733).
 - **Planned:** Embrace of the Loa, once Zandalar exists.
 
-### Next: Worgen, then Dracthyr
+### Worgen (race 16, skill line 809)
 
-- **Worgen:** Darkflight, Running Wild and the rest, worked into the Two Forms rules in mod-retail-customization.
+| Spell | Name | Type | Effect |
+| --- | --- | --- | --- |
+| 900120 | Viciousness | Passive | Critical strike chance increased by 1%. |
+| 900121 | Aberration | Passive | Shadow and Nature damage taken reduced by 1%. |
+| 900122 | Flayer | Passive | Skinning skill increased, and you skin 25% faster. |
+| 901210 | Darkflight | Active | Movement speed increased by an additional 40% for 10 sec; takes wolf form. |
+| 901211 | Running Wild | Active | Drop to all fours and run like a mount: 60% faster, 100% with Journeyman Riding. Level 20. |
+| 901212 | Calm the Wolf | Active | Toggle: while on, you take human form as you leave combat. |
+| 68996 | Two Forms | Active | Switch between wolf and human form. |
+
+- **Extras:** 901213 Calm the Wolf's aura; 901214 Flayer's skinning speed (`CastSpeed.cpp`). Running Wild mounts the
+  Worgen on their own display: the client draws no mount and plays the all-fours animations (618 and up), and its
+  visual is SpellVisual 991155. Two Forms, and the return to wolf form for Darkflight and Running Wild, are
+  mod-retail-customization's (`TwoForms.ToggleSpell`, `TwoForms.NativeFormSpells`).
+  No longer gets the Human racials (skill line 754).
+- **Planned:** Running Wild's flight and swim speed once there's a way to scale them.
+
+### Next: Dracthyr
+
 - **Dracthyr** (races 20 and 21): Soar, Glide, Wing Buffet and Surge Forward, plus Chosen Identity, a return to the
   visage form after a racial ends.
 
@@ -288,7 +306,7 @@ Across all races, playerbots should learn to use these racials.
 | What | Range |
 | --- | --- |
 | Spells | 901000 and up, about ten per race (Vulpera and Zandalari use more); some races keep earlier passives in 900100–900230 |
-| Racial skill lines | 789–808, one per race; the original ten races use their own lines |
+| Racial skill lines | 789–809, one per race; the original ten races use their own lines |
 | Creatures and gameobjects | the same 901xxx numbers as the race's spells |
 | Creature displays | 60244 and up |
 | Spell visuals (client only) | SpellVisual, SpellVisualKit and SpellVisualEffectName 991xxx |
@@ -318,3 +336,4 @@ Most racials are spell data plus this module. These need more:
 | Vulpera | Alpaca Saddlebags | Inventory slots 150–157 and their update fields | Matching layout, the WarcraftXL SDK's `update_fields.def`, `ContainerFrame.lua` |
 | Vulpera | Return to Camp | — | `ScreenFade.lua` |
 | Zandalari | Pterrordax Swoop | — | Glide steering and animation (Unit_C.cpp, MovementShared.cpp) |
+| Worgen | Two Forms, Darkflight, Running Wild | Two Forms (`acore_two_forms.patch`, with mod-retail-customization) | The two forms, and Running Wild's self-mount |

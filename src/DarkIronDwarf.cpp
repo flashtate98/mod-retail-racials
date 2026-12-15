@@ -1,8 +1,8 @@
 /*
  * Dark Iron Dwarf racials (skill line 797, spells 901080-901089).
  *
- * Forged in Flames is spell data. Mole Machine, Fireblood, Mass Production's speed and Dungeon Delver are scripted
- * here.
+ * Forged in Flames is spell data. Mole Machine, Fireblood and Dungeon Delver are scripted here; Mass Production's
+ * speed is in CastSpeed.cpp.
  *
  * Mole Machine destinations are dormant mole machines placed in the world (gameobject 901081,
  * ".gobject add 901081"). A Dark Iron unlocks one by clicking it; it stays in view until they leave the zone, and
@@ -42,10 +42,8 @@ enum DarkIronDwarfRacials
     SPELL_FIREBLOOD_STRENGTH    = 901082,
     SPELL_FIREBLOOD_AGILITY     = 901083,
     SPELL_FIREBLOOD_INTELLECT   = 901084,
-    SPELL_MASS_PRODUCTION       = 901085,
     SPELL_DUNGEON_DELVER        = 901087,
     SPELL_DUNGEON_DELVER_SPEED  = 901088,
-    SPELL_MASS_PRODUCTION_SPEED = 901089, // -10% cast time on every spell: only on while a Blacksmithing recipe starts
 
     // Brewfest's mole machine spells: hidden (stealth) and rooted inside the machine; the landing animation stepping out
     SPELL_MOLE_MACHINE_HIDE     = 47521,
@@ -557,67 +555,6 @@ class spell_retail_racials_fireblood : public SpellScript
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// Mass Production
-
-// Mass Production: Blacksmithing recipes cast 10% faster. A spell modifier can't single out recipes (they have no
-// spell family), so 901089, which speeds up every cast, goes on just as a recipe starts and comes off once its cast
-// time is set. If a cast fails before that, the next one takes it off first.
-struct MassProductionState : public DataMap::Base
-{
-    Spell const* spell = nullptr;
-};
-
-static bool IsBlacksmithingRecipe(SpellInfo const* spellInfo)
-{
-    SkillLineAbilityMapBounds bounds = sSpellMgr->GetSkillLineAbilityMapBounds(spellInfo->Id);
-    for (auto itr = bounds.first; itr != bounds.second; ++itr)
-        if (itr->second->SkillLine == SKILL_BLACKSMITHING)
-            return true;
-    return false;
-}
-
-class spell_all_retail_racials_mass_production : public AllSpellScript
-{
-public:
-    spell_all_retail_racials_mass_production() : AllSpellScript("spell_all_retail_racials_mass_production",
-        { ALLSPELLHOOK_CAN_PREPARE, ALLSPELLHOOK_ON_PREPARE }) { }
-
-    bool CanPrepare(Spell* spell, SpellCastTargets const* /*targets*/, AuraEffect const* /*triggeredByAura*/) override
-    {
-        Player* player = spell->GetCaster() ? spell->GetCaster()->ToPlayer() : nullptr;
-        if (!player)
-            return true;
-
-        MassProductionState* state = player->CustomData.GetDefault<MassProductionState>("RetailRacialsMassProduction");
-        if (state->spell)
-        {
-            player->RemoveAurasDueToSpell(SPELL_MASS_PRODUCTION_SPEED);
-            state->spell = nullptr;
-        }
-
-        if (player->HasAura(SPELL_MASS_PRODUCTION) && IsBlacksmithingRecipe(spell->GetSpellInfo()))
-            if (player->AddAura(SPELL_MASS_PRODUCTION_SPEED, player))
-                state->spell = spell;
-
-        return true;
-    }
-
-    void OnSpellPrepare(Spell* spell, Unit* caster, SpellInfo const* /*spellInfo*/) override
-    {
-        Player* player = caster ? caster->ToPlayer() : nullptr;
-        if (!player)
-            return;
-
-        MassProductionState* state = player->CustomData.GetDefault<MassProductionState>("RetailRacialsMassProduction");
-        if (state->spell != spell)
-            return;
-
-        player->RemoveAurasDueToSpell(SPELL_MASS_PRODUCTION_SPEED);
-        state->spell = nullptr;
-    }
-};
-
-// ---------------------------------------------------------------------------------------------------------------
 // Dungeon Delver
 
 // 901087 - Dungeon Delver: checked each second; indoors, 901088 (+4% run speed) is on you.
@@ -660,6 +597,5 @@ void AddSC_racials_dark_iron_dwarf()
     new go_retail_racials_mole_machine_dormant();
     new player_retail_racials_mole_machine();
     RegisterSpellScript(spell_retail_racials_fireblood);
-    new spell_all_retail_racials_mass_production();
     RegisterSpellScript(spell_retail_racials_dungeon_delver);
 }

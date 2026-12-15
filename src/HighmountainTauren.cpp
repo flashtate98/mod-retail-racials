@@ -1,9 +1,8 @@
 /*
  * Highmountain Tauren racials (skill line 791, spells 901020-901029).
  *
- * Mountaineer and Pride of Ironhorn are spell data (Pride's faster mining is a cast-time modifier aimed at the
- * mining spells, which carry SpellFamilyFlags[2] 0x80000000 for it). Bull Rush, Rugged Tenacity and Waste Not,
- * Want Not need the scripts below.
+ * Mountaineer and Pride of Ironhorn's Mining skill are spell data; Pride's faster mining is in CastSpeed.cpp.
+ * Bull Rush, Rugged Tenacity and Waste Not, Want Not need the scripts below.
  */
 
 #include "RetailRacials.h"
