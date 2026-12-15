@@ -281,13 +281,13 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 900121 | Aberration | Passive | Shadow and Nature damage taken reduced by 1%. |
 | 900122 | Flayer | Passive | Skinning skill increased, and you skin 25% faster. |
 | 901210 | Darkflight | Active | Movement speed increased by an additional 40% for 10 sec; takes wolf form. |
-| 901211 | Running Wild | Active | Drop to all fours and run like a mount: 60% faster, 100% with Journeyman Riding. Level 20. |
+| 901211 | Running Wild | Active | Drop to all fours and run like a mount. Needs Apprentice Riding (60% faster); 100% with Journeyman Riding. |
 | 901212 | Calm the Wolf | Active | Toggle: while on, you take human form as you leave combat. |
 | 68996 | Two Forms | Active | Switch between wolf and human form. |
 
 - **Extras:** 901213 Calm the Wolf's aura; 901214 Flayer's skinning speed (`CastSpeed.cpp`). Running Wild mounts the
   Worgen on their own display: the client draws no mount and plays the all-fours animations (618 and up), and its
-  visual is SpellVisual 991155. Two Forms, and the return to wolf form for Darkflight and Running Wild, are
+  visual is SpellVisual 991155. Darkflight's is Sprint's (991156) with the trail moved to the back, as on Retail. Two Forms, and the return to wolf form for Darkflight and Running Wild, are
   mod-retail-customization's (`TwoForms.ToggleSpell`, `TwoForms.NativeFormSpells`).
   No longer gets the Human racials (skill line 754).
 - **Planned:** Running Wild's flight and swim speed once there's a way to scale them.

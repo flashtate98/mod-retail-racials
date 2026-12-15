@@ -8,7 +8,9 @@
  *
  * Running Wild (901211): a mount whose mount is the Worgen itself, as in Cataclysm. The aura mounts the Worgen on their
  * own display; a FlashWOW client then draws no mount and plays the Worgen's own all-fours animations (MountSelf, 618 and
- * up). 60% faster, or 100% with Journeyman Riding (Wrath has no mount capability table to scale it like Retail). Level 20.
+ * up). FlashWOW mounts at 40: it needs Apprentice Riding, like any mount, and runs 60% faster with it, 100% with
+ * Journeyman Riding (Wrath has no mount capability table to scale it like Retail): one spell, its speed read from the
+ * riding skill as it's cast.
  *
  * Calm the Wolf (901212): a toggle. Its aura (901213, kept through death and logout) makes the Worgen take human form
  * (Two Forms) as they leave combat.
@@ -27,22 +29,31 @@ namespace
         SPELL_TWO_FORMS      = 68996,
     };
 
-    constexpr uint8 RUNNING_WILD_LEVEL = 20;
+    constexpr uint8 RUNNING_WILD_LEVEL = 40;
+    constexpr uint16 APPRENTICE_RIDING = 75;
     constexpr int32 RUNNING_WILD_SPEED = 60;
     constexpr int32 RUNNING_WILD_FAST = 100;
     constexpr uint16 JOURNEYMAN_RIDING = 150;
     constexpr uint32 ALTERED_FORM_FLAG2 = 0x00080000;     // UNIT_FLAG2_ALTERED_FORM (the FlashWOW core)
 }
 
-// 901211 - Running Wild: level 20.
+// 901211 - Running Wild: level 40 and Apprentice Riding, as for any mount.
 class spell_retail_racials_running_wild : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_running_wild);
 
     SpellCastResult CheckCast()
     {
-        if (GetCaster()->GetLevel() < RUNNING_WILD_LEVEL)
+        Player* player = GetCaster()->ToPlayer();
+        if (!player)
+            return SPELL_CAST_OK;
+        if (player->GetLevel() < RUNNING_WILD_LEVEL)
             return SPELL_FAILED_LEVEL_REQUIREMENT;
+        if (player->GetSkillValue(SKILL_RIDING) < APPRENTICE_RIDING)
+        {
+            SetCustomCastResultMessage(SPELL_CUSTOM_ERROR_CANT_USE_THAT_MOUNT);
+            return SPELL_FAILED_CUSTOM_ERROR;
+        }
         return SPELL_CAST_OK;
     }
 
