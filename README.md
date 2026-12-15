@@ -124,8 +124,8 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901076 | Chill of Night | Passive | Shadow damage taken reduced. |
 | 901077 | Ethereal Connection | Passive | Transmogrification costs 50% less. |
 
-- **Extras:** 901071–901072 Spatial Rift's rift and teleport; 901074 Entropic Embrace's buff.
-- **Planned:** Ethereal Connection is a marker for a transmog system to read; it does nothing until one is added.
+- **Extras:** 901071–901072 Spatial Rift's rift and teleport; 901074 Entropic Embrace's buff. Ethereal Connection is
+  a marker the server's transmog system reads.
 
 ### Dark Iron Dwarf (race 28, skill line 797)
 
@@ -141,7 +141,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   summoned and arrival machine is gameobject 901080 (display 9628). Destinations are dormant machines,
   gameobject 901081 (display 9627), placed with `.gobject add 901081`; a Dark Iron unlocks one by clicking it, and
   unlocks are saved per character (characters database).
-- **Planned:** more dormant machines placed around the world as destinations.
+- **Planned:** more dormant machines as destinations, likely as new zones are added.
 
 ### Goblin (race 9, skill line 798)
 
