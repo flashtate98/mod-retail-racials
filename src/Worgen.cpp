@@ -46,7 +46,7 @@ class spell_retail_racials_running_wild : public SpellScript
     SpellCastResult CheckCast()
     {
         Player* player = GetCaster()->ToPlayer();
-        if (!player)
+        if (!player || player->IsGameMaster())                     // GM mode (.gm on) skips both, for testing
             return SPELL_CAST_OK;
         if (player->GetLevel() < RUNNING_WILD_LEVEL)
             return SPELL_FAILED_LEVEL_REQUIREMENT;
@@ -158,7 +158,8 @@ private:
         bool const knows = player->HasSpell(SPELL_RUNNING_WILD);
         if (player->GetLevel() >= RUNNING_WILD_LEVEL && !knows)
             player->learnSpell(SPELL_RUNNING_WILD);
-        else if (player->GetLevel() < RUNNING_WILD_LEVEL && knows)
+        // A GM account keeps it under 40 (taught with .learn 901211, for testing)
+        else if (player->GetLevel() < RUNNING_WILD_LEVEL && knows && player->GetSession()->GetSecurity() == SEC_PLAYER)
             player->removeSpell(SPELL_RUNNING_WILD, SPEC_MASK_ALL, false);
     }
 };
