@@ -281,7 +281,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 900121 | Aberration | Passive | Shadow and Nature damage taken reduced by 1%. |
 | 900122 | Flayer | Passive | Skinning skill increased, and you skin 25% faster. |
 | 901210 | Darkflight | Active | Movement speed increased by an additional 40% for 10 sec; takes wolf form. |
-| 901211 | Running Wild | Active | Drop to all fours and run like a mount. Needs Apprentice Riding (60% faster); 100% with Journeyman Riding. |
+| 901211 | Running Wild | Active | Drop to all fours and run like a mount. Learned at 40; needs Apprentice Riding (60% faster), 100% with Journeyman Riding. |
 | 901212 | Calm the Wolf | Active | Toggle: while on, you take human form as you leave combat. |
 | 68996 | Two Forms | Active | Switch between wolf and human form. |
 

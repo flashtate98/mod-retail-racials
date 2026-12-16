@@ -8,7 +8,8 @@
  *
  * Running Wild (901211): a mount whose mount is the Worgen itself, as in Cataclysm. The aura mounts the Worgen on their
  * own display; a FlashWOW client then draws no mount and plays the Worgen's own all-fours animations (MountSelf, 618 and
- * up). FlashWOW mounts at 40: it needs Apprentice Riding, like any mount, and runs 60% faster with it, 100% with
+ * up). FlashWOW mounts at 40: a Worgen learns it at 40 (not from the skill line; a questline may teach it one day),
+ * and it needs Apprentice Riding, like any mount, and runs 60% faster with it, 100% with
  * Journeyman Riding (Wrath has no mount capability table to scale it like Retail): one spell, its speed read from the
  * riding skill as it's cast.
  *
@@ -139,9 +140,33 @@ public:
     }
 };
 
+// Running Wild: learned at 40, and taken away below it (a character that had it from the skill line earlier).
+class player_retail_racials_running_wild : public PlayerScript
+{
+public:
+    player_retail_racials_running_wild() : PlayerScript("player_retail_racials_running_wild",
+        { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEVEL_CHANGED }) { }
+
+    void OnPlayerLogin(Player* player) override { Update(player); }
+    void OnPlayerLevelChanged(Player* player, uint8 /*oldLevel*/) override { Update(player); }
+
+private:
+    static void Update(Player* player)
+    {
+        if (player->getRace(true) != RACE_WORGEN)
+            return;
+        bool const knows = player->HasSpell(SPELL_RUNNING_WILD);
+        if (player->GetLevel() >= RUNNING_WILD_LEVEL && !knows)
+            player->learnSpell(SPELL_RUNNING_WILD);
+        else if (player->GetLevel() < RUNNING_WILD_LEVEL && knows)
+            player->removeSpell(SPELL_RUNNING_WILD, SPEC_MASK_ALL, false);
+    }
+};
+
 void AddSC_racials_worgen()
 {
     RegisterSpellAndAuraScriptPair(spell_retail_racials_running_wild, spell_retail_racials_running_wild_aura);
     RegisterSpellScript(spell_retail_racials_calm_the_wolf);
     new player_retail_racials_calm_the_wolf();
+    new player_retail_racials_running_wild();
 }
