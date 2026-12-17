@@ -293,7 +293,7 @@ class spell_retail_racials_soar_boost : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_soar_boost);
 
-    uint32 Charges() const { return GetSpellInfo()->Id == SPELL_SURGE_FORWARD ? SPELL_SURGE_CHARGES : SPELL_ASCENT_CHARGES; }
+    uint32 Charges() { return GetSpellInfo()->Id == SPELL_SURGE_FORWARD ? SPELL_SURGE_CHARGES : SPELL_ASCENT_CHARGES; }
 
     SpellCastResult CheckCast()
     {
