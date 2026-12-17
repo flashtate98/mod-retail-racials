@@ -17,7 +17,7 @@
 #include "SpellScriptLoader.h"
 
 // FormToggles.cpp: after `delay`, a player with Calm the Wolf's or Chosen Identity's aura up who is still in the race's
-// own form, out of combat, on the ground and not mounted or casting takes the altered form (cast triggered: a quick
+// own form, on the ground, not mounted or casting, and out of combat (Calm the Wolf) takes the altered form (cast triggered: a quick
 // change on a FlashWOW client).
 void RetailRacialsReturnToAlteredForm(Player* player, Milliseconds delay);
 

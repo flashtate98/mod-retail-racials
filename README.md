@@ -298,7 +298,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | --- | --- | --- | --- |
 | 901220 | Wing Buffet | Active | Knocks away enemies in a 15-yard cone in front and slows them 70% for 4 sec. |
 | 901221 | Tail Swipe | Active | Knocks enemies within 8 yards into the air and slows them 70% for 4 sec. |
-| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat, after a Wing Buffet or Tail Swipe cast out of combat, and on landing from a glide. |
+| 901222 | Chosen Identity | Active | Toggle: while on, Visage is your home form: you take it after a Wing Buffet or Tail Swipe, on landing from a glide, and as you leave combat, in or out of a fight (Dracthyr change form freely in combat). |
 | 901223 | Awakened | Passive | Damage and healing done increased by 1% (Retail's 1% mastery). |
 | 901225 | Visage | Passive | While in your Visage, your party within 40 yards heals 2% of maximum health every 2 sec out of combat. |
 | 901226 | Glide | Active | Jump while falling: glide forward, steering as you go, until you land. Takes the dragon form. |
@@ -309,7 +309,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 
 - **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf); 901227 Glide's aura (slow
   fall, ends on landing; launched by Pterrordax Swoop's Forward Thrust, 901204). The FlashWOW client casts Glide for the
-  jump key while falling, steers it and plays the dragon's glide (1694). Landing out of combat with Chosen Identity on
+  jump key while falling, steers it and plays the dragon's glide (1694). Landing with Chosen Identity on
   brings the Visage back. Soar's extras: 901229 the launch, 901231 and 901233 Surge Forward's and Skyward Ascent's
   auras, 901234 and 901235 their charges (shown on the buff), 901236 Soaring (the glide after a Soar) and 901237 the
   launch's burst; the client plays Retail's animations for each (1594

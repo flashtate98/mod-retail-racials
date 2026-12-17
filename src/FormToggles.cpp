@@ -7,9 +7,10 @@
  * moment later, outside the combat update that reports it. The toggle is cast triggered, so the change is a quick one
  * on a FlashWOW client.
  *
- * Chosen Identity also takes the Visage back after a Dracthyr move cast out of combat (Wing Buffet, Tail Swipe: they
- * force the dragon form, mod-retail-customization's TwoForms.NativeFormSpells): once the move has played, if the cast
- * didn't start a fight.
+ * Chosen Identity also takes the Visage back after a Dracthyr move (Wing Buffet, Tail Swipe: they force the dragon
+ * form, mod-retail-customization's TwoForms.NativeFormSpells) once it has played, and on landing from a glide, in or out
+ * of combat: Dracthyr change form freely in a fight (mod-retail-customization leaves them out of
+ * TwoForms.NativeFormInCombatRaces). Calm the Wolf waits for the fight to end, as a Worgen fights as a wolf.
  */
 
 #include "RetailRacials.h"
@@ -23,13 +24,14 @@ namespace
         uint32 spell;       // the racial the player casts
         uint32 aura;        // its aura, while on
         uint32 toggle;      // the race's form toggle, cast as combat ends
-        uint32 returns[2];  // spells that force the race's own form, after which the altered one comes back out of combat
+        uint32 returns[2];  // spells that force the race's own form, after which the altered one comes back
+        bool inCombat;      // the altered form comes back in combat too (else only out of it)
     };
 
     FormToggle const kFormToggles[] =
     {
-        { 901212, 901213, 68996, { } },                 // Calm the Wolf (Worgen): Two Forms
-        { 901222, 901224, 372014, { 901220, 901221 } }, // Chosen Identity (Dracthyr): Visage; Wing Buffet, Tail Swipe
+        { 901212, 901213, 68996, { }, false },                  // Calm the Wolf (Worgen): Two Forms
+        { 901222, 901224, 372014, { 901220, 901221 }, true },   // Chosen Identity (Dracthyr): Visage; Wing Buffet, Tail Swipe
     };
 
     constexpr uint32 ALTERED_FORM_FLAG2 = 0x00080000;     // UNIT_FLAG2_ALTERED_FORM (the FlashWOW core)
@@ -85,9 +87,10 @@ void RetailRacialsReturnToAlteredForm(Player* player, Milliseconds delay)
         ObjectGuid const guid = player->GetGUID();
         uint32 const aura = entry.aura;
         uint32 const toggle = entry.toggle;
-        player->m_Events.AddEventAtOffset([player, guid, aura, toggle]()
+        bool const inCombat = entry.inCombat;
+        player->m_Events.AddEventAtOffset([player, guid, aura, toggle, inCombat]()
         {
-            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || player->IsInCombat() ||
+            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || (player->IsInCombat() && !inCombat) ||
                 player->IsMounted() || !player->HasAura(aura) || player->HasFlag(UNIT_FIELD_FLAGS_2, ALTERED_FORM_FLAG2) ||
                 player->IsNonMeleeSpellCast(false) || player->HasUnitMovementFlag(FALLING_FLAGS))
                 return;
