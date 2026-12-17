@@ -20,7 +20,7 @@
  * Soaring (901236: the client glides with 1722 rather than Glide's 1694). Surge Forward
  * (901230) and Skyward Ascent (901232) work only while gliding from a Soar: their charges are auras (901234: 2,
  * 901235: 1; a charge each use) that end with the glide. Surge Forward's aura (901231) raises the glide's speed for
- * 2.7 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
+ * 2.4 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
  * also pick the dragon's animations on the client (1680; 1726). Soar's cooldown is 2 min 45 sec, a minute less on a
  * continent whose Explore achievement the player has (Retail's Familiar Skies).
  */
@@ -53,11 +53,13 @@ namespace
     constexpr float SOAR_SPEED_Z = 39.3f;
     constexpr Milliseconds SOAR_RISE = 2040ms;
     constexpr int32 SOAR_LAUNCH_GRACE_MS = 1000;        // leaving the ground
-    constexpr int32 SOAR_BURST_MS = 700;                // the launch's burst (1712, 767 ms), gone before it ends
-    constexpr int32 SURGE_MS = 2700;                    // Surge Forward's animation (1680)
+    // Each animation aura ends ahead of its animation (by more than the aura's removal takes to reach the client), so
+    // the animation doesn't restart for the moment the aura still shows
+    constexpr int32 SOAR_BURST_MS = 550;                // the launch's burst (1712, 767 ms)
+    constexpr int32 SURGE_MS = 2400;                    // Surge Forward's animation (1680, 2733 ms)
     constexpr float SURGE_SPEED_Z = 4.0f;               // a lift with the burst
     constexpr float SURGE_SPEED_XY = 28.0f;             // as the client's glide speed table
-    constexpr int32 ASCENT_MS = 2200;                   // Skyward Ascent's rising animation (1726)
+    constexpr int32 ASCENT_MS = 1900;                   // Skyward Ascent's rising animation (1726, 2200 ms)
     constexpr float ASCENT_SPEED_Z = 28.0f;             // about 20 yards up
     constexpr float GLIDE_SPEED_XY = 14.0f;             // the client's kGlideSpeed
     constexpr int32 FAMILIAR_SKIES_MS = 60000;
