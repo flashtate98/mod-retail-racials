@@ -305,6 +305,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901228 | Soar | Active | 1.5 sec cast, outdoors, out of combat, not in cities: launch about 40 yards up, then glide. 2 min 45 sec cooldown, 1 min 45 sec on a continent whose Explore achievement you have. |
 | 901230 | Surge Forward | Active | While gliding from Soar: a 2.4 sec burst at double glide speed. 2 charges per Soar. |
 | 901232 | Skyward Ascent | Active | While gliding from Soar: climb about 20 yards. 1 charge per Soar. |
+| 901238 | Take Wing | Active | Your own flying mount (Expert Riding; flies where flying mounts can): 150% flight, 280% with Artisan Riding. Takes the dragon form. |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
 
 - **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf); 901227 Glide's aura (slow
@@ -316,8 +317,8 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   cast, 1712 and 1486 launch, 1680 surge, 1702 and 1726 ascent, 1722 the glide after a Soar) and doubles the glide's speed during a surge. Spell IDs 900200-900203 (the old Drakonid placeholders) are removed. The casts play the model's
   own animations (Wing Buffet 1614, Tail Swipe 1616: SpellVisual 991157 and 991158). No longer gets the Dwarf (race 20)
   or Orc (race 21) racials.
-- **Planned:** a flying self-mount, and Discerning Eye (gathering nodes
-  seen from farther away). Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
+- **Planned:** Take Wing's takeoff and landing animations (1472 and 1474, 1476 and 1478), and Discerning Eye
+  (gathering nodes seen from farther away). Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
 
 Across all races, playerbots should learn to use these racials.
 

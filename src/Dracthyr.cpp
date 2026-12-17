@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901237; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901238; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -24,6 +24,12 @@
  * also pick the dragon's animations on the client (1680; 1726). Soar's cooldown is 2 min 45 sec, a minute less on a
  * continent whose Explore achievement the player has (Retail's Familiar Skies). Not in capital cities or their
  * subzones, whose walls and roofs hide spots a launch could reach and a player couldn't leave.
+ *
+ * Take Wing (901238): a flying mount whose mount is the Dracthyr itself, as Running Wild is the Worgen's ground mount.
+ * The aura mounts the Dracthyr on their own display; a FlashWOW client draws no mount, keeps the dragon's own ground
+ * animations and gives it Retail's flight set in the air. Like any flying mount: Expert Riding, flight where the server
+ * allows it (no-fly zones, Northrend's Cold Weather Flying), else a ground mount. Its speeds come from the riding skill
+ * as it's cast: flight 150% (Expert), 280% (Artisan); ground 60%, 100% (Journeyman).
  */
 
 #include "RetailRacials.h"
@@ -47,7 +53,12 @@ namespace
         SPELL_ASCENT_CHARGES = 901235,
         SPELL_SOARING       = 901236,
         SPELL_SOAR_BURST    = 901237,
+        SPELL_TAKE_WING     = 901238,
     };
+
+    constexpr uint16 JOURNEYMAN_RIDING = 150;
+    constexpr uint16 EXPERT_RIDING = 225;
+    constexpr uint16 ARTISAN_RIDING = 300;
 
     // Soar's throw: about 40 yards up (v = sqrt(2 g h), the client's gravity 19.29 yd/s^2), as the cast ends, and its
     // top (v / g)
@@ -364,6 +375,69 @@ class spell_retail_racials_soar_boost_aura : public AuraScript
     }
 };
 
+// 901238 - Take Wing: Expert Riding, as for any flying mount.
+class spell_retail_racials_take_wing : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_take_wing);
+
+    SpellCastResult CheckCast()
+    {
+        Player* player = GetCaster()->ToPlayer();
+        if (!player || player->IsGameMaster())                     // GM mode (.gm on) skips it, for testing
+            return SPELL_CAST_OK;
+        if (player->GetSkillValue(SKILL_RIDING) < EXPERT_RIDING)
+        {
+            SetCustomCastResultMessage(SPELL_CUSTOM_ERROR_CANT_USE_THAT_MOUNT);
+            return SPELL_FAILED_CUSTOM_ERROR;
+        }
+        return SPELL_CAST_OK;
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_retail_racials_take_wing::CheckCast);
+    }
+};
+
+// 901238 - Take Wing: the Dracthyr is their own flying mount, at their riding speeds.
+class spell_retail_racials_take_wing_aura : public AuraScript
+{
+    PrepareAuraScript(spell_retail_racials_take_wing_aura);
+
+    void HandleMount(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        PreventDefaultAction();
+        Unit* target = GetTarget();
+        target->Mount(target->GetNativeDisplayId());
+    }
+
+    uint16 Riding() const
+    {
+        Player* player = GetUnitOwner() ? GetUnitOwner()->ToPlayer() : nullptr;
+        return player ? player->GetSkillValue(SKILL_RIDING) : 0;
+    }
+
+    void CalcFlightSpeed(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
+    {
+        amount = Riding() >= ARTISAN_RIDING ? 280 : 150;
+    }
+
+    void CalcGroundSpeed(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
+    {
+        amount = Riding() >= JOURNEYMAN_RIDING ? 100 : 60;
+    }
+
+    void Register() override
+    {
+        OnEffectApply += AuraEffectApplyFn(spell_retail_racials_take_wing_aura::HandleMount, EFFECT_0, SPELL_AURA_MOUNTED,
+            AURA_EFFECT_HANDLE_SEND_FOR_CLIENT_MASK);
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_retail_racials_take_wing_aura::CalcFlightSpeed, EFFECT_1,
+            SPELL_AURA_MOD_INCREASE_MOUNTED_FLIGHT_SPEED);
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_retail_racials_take_wing_aura::CalcGroundSpeed, EFFECT_2,
+            SPELL_AURA_MOD_INCREASE_MOUNTED_SPEED);
+    }
+};
+
 void AddSC_racials_dracthyr()
 {
     RegisterSpellScript(spell_retail_racials_visage_regeneration);
@@ -373,4 +447,6 @@ void AddSC_racials_dracthyr()
     RegisterSpellScript(spell_retail_racials_soar_launch);
     RegisterSpellScript(spell_retail_racials_soar_boost);
     RegisterSpellScript(spell_retail_racials_soar_boost_aura);
+    RegisterSpellScript(spell_retail_racials_take_wing);
+    RegisterSpellScript(spell_retail_racials_take_wing_aura);
 }
