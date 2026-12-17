@@ -58,7 +58,7 @@ namespace
     // the animation doesn't restart for the moment the aura still shows
     constexpr int32 SOAR_BURST_MS = 550;                // the launch's burst (1712, 767 ms)
     constexpr int32 SURGE_MS = 2400;                    // Surge Forward's animation (1680, 2733 ms)
-    constexpr float SURGE_SPEED_Z = 4.0f;               // a lift with the burst
+    constexpr float SURGE_SPEED_Z = 7.0f;               // a lift with the burst (about 1.3 yd: holds height between surges)
     constexpr float SURGE_SPEED_XY = 28.0f;             // as the client's glide speed table
     constexpr int32 ASCENT_MS = 1900;                   // Skyward Ascent's rising animation (1726, 2200 ms)
     constexpr float ASCENT_SPEED_Z = 28.0f;             // about 20 yards up
