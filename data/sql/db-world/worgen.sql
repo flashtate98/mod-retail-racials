@@ -21,4 +21,4 @@ DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` IN (20597, 20598, 2059
 DELETE FROM `spell_script_names` WHERE `spell_id` IN (901211, 901212);
 INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901211, 'spell_retail_racials_running_wild'),
-(901212, 'spell_retail_racials_calm_the_wolf');
+(901212, 'spell_retail_racials_form_toggle');

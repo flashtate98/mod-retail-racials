@@ -18,6 +18,8 @@ void AddSC_racials_vulpera();
 void AddSC_racials_zandalari();
 void AddSC_racials_worgen();
 void AddSC_racials_cast_speed();
+void AddSC_racials_form_toggles();
+void AddSC_racials_dracthyr();
 
 void Addmod_retail_racialsScripts()
 {
@@ -39,4 +41,6 @@ void Addmod_retail_racialsScripts()
     AddSC_racials_zandalari();
     AddSC_racials_worgen();
     AddSC_racials_cast_speed();
+    AddSC_racials_form_toggles();
+    AddSC_racials_dracthyr();
 }

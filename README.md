@@ -285,17 +285,30 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901212 | Calm the Wolf | Active | Toggle: while on, you take human form as you leave combat. |
 | 68996 | Two Forms | Active | Switch between wolf and human form. |
 
-- **Extras:** 901213 Calm the Wolf's aura; 901214 Flayer's skinning speed (`CastSpeed.cpp`). Running Wild mounts the
+- **Extras:** 901213 Calm the Wolf's aura (`FormToggles.cpp`); 901214 Flayer's skinning speed (`CastSpeed.cpp`). Running Wild mounts the
   Worgen on their own display: the client draws no mount and plays the all-fours animations (618 and up), and its
   visual is SpellVisual 991155. Darkflight's is Sprint's (991156) with the trail moved to the back, as on Retail. Two Forms, and the return to wolf form for Darkflight and Running Wild, are
   mod-retail-customization's (`TwoForms.ToggleSpell`, `TwoForms.NativeFormSpells`).
   No longer gets the Human racials (skill line 754).
 - **Planned:** Running Wild's flight and swim speed once there's a way to scale them.
 
-### Next: Dracthyr
+### Dracthyr (races 20 and 21, skill line 810), in progress
 
-- **Dracthyr** (races 20 and 21): Soar, Glide, Wing Buffet and Surge Forward, plus Chosen Identity, a return to the
-  visage form after a racial ends.
+| Spell | Name | Type | Effect |
+| --- | --- | --- | --- |
+| 901220 | Wing Buffet | Active | Knocks away enemies in a 15-yard cone in front and slows them 70% for 4 sec. |
+| 901221 | Tail Swipe | Active | Knocks enemies within 8 yards into the air and slows them 70% for 4 sec. |
+| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat. |
+| 901223 | Awakened | Passive | Damage and healing done increased by 1% (Retail's 1% mastery). |
+| 901225 | Visage | Passive | While in your Visage, your party within 40 yards heals 2% of maximum health every 2 sec out of combat. |
+| 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
+
+- **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf). The casts play the model's
+  own animations (Wing Buffet 1614, Tail Swipe 1616: SpellVisual 991157 and 991158). No longer gets the Dwarf (race 20)
+  or Orc (race 21) racials.
+- **Planned:** Glide (the jump key while falling), Soar (a launch and glide, with Surge Forward and Skyward Ascent;
+  2 min 45 sec, 1 min 45 sec on a fully explored continent), a flying self-mount, and Discerning Eye (gathering nodes
+  seen from farther away). Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
 
 Across all races, playerbots should learn to use these racials.
 
@@ -306,7 +319,7 @@ Across all races, playerbots should learn to use these racials.
 | What | Range |
 | --- | --- |
 | Spells | 901000 and up, about ten per race (Vulpera and Zandalari use more); some races keep earlier passives in 900100–900230 |
-| Racial skill lines | 789–809, one per race; the original ten races use their own lines |
+| Racial skill lines | 789–810, one per race; the original ten races use their own lines |
 | Creatures and gameobjects | the same 901xxx numbers as the race's spells |
 | Creature displays | 60244 and up |
 | Spell visuals (client only) | SpellVisual, SpellVisualKit and SpellVisualEffectName 991xxx |

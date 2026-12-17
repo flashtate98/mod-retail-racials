@@ -13,8 +13,7 @@
  * Journeyman Riding (Wrath has no mount capability table to scale it like Retail): one spell, its speed read from the
  * riding skill as it's cast.
  *
- * Calm the Wolf (901212): a toggle. Its aura (901213, kept through death and logout) makes the Worgen take human form
- * (Two Forms) as they leave combat.
+ * Calm the Wolf (901212) is in FormToggles.cpp, with the Dracthyr's Chosen Identity.
  */
 
 #include "RetailRacials.h"
@@ -25,9 +24,6 @@ namespace
     enum WorgenSpells
     {
         SPELL_RUNNING_WILD   = 901211,
-        SPELL_CALM_THE_WOLF  = 901212,
-        SPELL_CALM_AURA      = 901213,
-        SPELL_TWO_FORMS      = 68996,
     };
 
     constexpr uint8 RUNNING_WILD_LEVEL = 40;
@@ -35,7 +31,6 @@ namespace
     constexpr int32 RUNNING_WILD_SPEED = 60;
     constexpr int32 RUNNING_WILD_FAST = 100;
     constexpr uint16 JOURNEYMAN_RIDING = 150;
-    constexpr uint32 ALTERED_FORM_FLAG2 = 0x00080000;     // UNIT_FLAG2_ALTERED_FORM (the FlashWOW core)
 }
 
 // 901211 - Running Wild: level 40 and Apprentice Riding, as for any mount.
@@ -91,55 +86,6 @@ class spell_retail_racials_running_wild_aura : public AuraScript
     }
 };
 
-// 901212 - Calm the Wolf: turns its aura on or off.
-class spell_retail_racials_calm_the_wolf : public SpellScript
-{
-    PrepareSpellScript(spell_retail_racials_calm_the_wolf);
-
-    bool Validate(SpellInfo const* /*spellInfo*/) override
-    {
-        return ValidateSpellInfo({ SPELL_CALM_AURA });
-    }
-
-    void HandleDummy(SpellEffIndex /*effIndex*/)
-    {
-        Unit* caster = GetCaster();
-        if (caster->HasAura(SPELL_CALM_AURA))
-            caster->RemoveAurasDueToSpell(SPELL_CALM_AURA);
-        else
-            caster->AddAura(SPELL_CALM_AURA, caster);
-    }
-
-    void Register() override
-    {
-        OnEffectHit += SpellEffectFn(spell_retail_racials_calm_the_wolf::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
-    }
-};
-
-// Calm the Wolf: leaving combat in wolf form takes human form. Done a moment later, outside the combat update that
-// calls this.
-class player_retail_racials_calm_the_wolf : public PlayerScript
-{
-public:
-    player_retail_racials_calm_the_wolf() : PlayerScript("player_retail_racials_calm_the_wolf",
-        { PLAYERHOOK_ON_PLAYER_LEAVE_COMBAT }) { }
-
-    void OnPlayerLeaveCombat(Player* player) override
-    {
-        if (!player || !player->HasAura(SPELL_CALM_AURA))
-            return;
-
-        ObjectGuid const guid = player->GetGUID();
-        player->m_Events.AddEventAtOffset([player, guid]()
-        {
-            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || player->IsInCombat() ||
-                player->IsMounted() || !player->HasAura(SPELL_CALM_AURA) || player->HasFlag(UNIT_FIELD_FLAGS_2, ALTERED_FORM_FLAG2))
-                return;
-            player->CastSpell(player, SPELL_TWO_FORMS, true);
-        }, 0ms);
-    }
-};
-
 // Running Wild: learned at 40, and taken away below it (a character that had it from the skill line earlier).
 class player_retail_racials_running_wild : public PlayerScript
 {
@@ -167,7 +113,5 @@ private:
 void AddSC_racials_worgen()
 {
     RegisterSpellAndAuraScriptPair(spell_retail_racials_running_wild, spell_retail_racials_running_wild_aura);
-    RegisterSpellScript(spell_retail_racials_calm_the_wolf);
-    new player_retail_racials_calm_the_wolf();
     new player_retail_racials_running_wild();
 }
