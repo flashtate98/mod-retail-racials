@@ -27,14 +27,16 @@
  *
  * Take Wing (901238): a flying mount whose mount is the Dracthyr itself, as Running Wild is the Worgen's ground mount.
  * The aura mounts the Dracthyr on their own display; a FlashWOW client draws no mount, keeps the dragon's own ground
- * animations and gives it Retail's flight set in the air. Like any flying mount: Expert Riding, flight where the server
- * allows it (no-fly zones, Northrend's Cold Weather Flying), else a ground mount. Its speeds come from the riding skill
- * as it's cast: flight 150% (Expert), 280% (Artisan); ground 60%, 100% (Journeyman).
+ * animations and gives it Retail's flight set in the air (and the takeoff as it's cast). Only where it can fly: Outland
+ * or Northrend (with Cold Weather Flying), outside no-fly zones, and Expert Riding; a Dracthyr who ends up anywhere else
+ * (a portal, a no-fly zone) lands. Its speeds come from the riding skill as it's cast: flight 150% (Expert), 280%
+ * (Artisan); ground 60%, 100% (Journeyman).
  */
 
 #include "RetailRacials.h"
 #include "SpellAuraEffects.h"
 #include "SpellHistory.h"
+#include "SpellMgr.h"
 
 namespace
 {
@@ -59,6 +61,19 @@ namespace
     constexpr uint16 JOURNEYMAN_RIDING = 150;
     constexpr uint16 EXPERT_RIDING = 225;
     constexpr uint16 ARTISAN_RIDING = 300;
+
+    // Take Wing flies only: Outland or Northrend (the core's virtual map: the Blood Elf and Draenei starting zones are
+    // Azeroth's), Cold Weather Flying in Northrend (canFlyInZone), outside no-fly zones
+    bool CanTakeWing(Player* player, SpellInfo const* spellInfo)
+    {
+        uint32 const map = GetVirtualMapForMapAndZone(player->GetMapId(), player->GetZoneId());
+        if (map != 530 && map != 571)
+            return false;
+        if (!player->canFlyInZone(player->GetMapId(), player->GetZoneId(), spellInfo))
+            return false;
+        AreaTableEntry const* area = sAreaTableStore.LookupEntry(player->GetAreaId());
+        return !area || !(area->flags & AREA_FLAG_NO_FLY_ZONE);
+    }
 
     // Soar's throw: about 40 yards up (v = sqrt(2 g h), the client's gravity 19.29 yd/s^2), as the cast ends, and its
     // top (v / g)
@@ -375,7 +390,7 @@ class spell_retail_racials_soar_boost_aura : public AuraScript
     }
 };
 
-// 901238 - Take Wing: Expert Riding, as for any flying mount.
+// 901238 - Take Wing: Expert Riding, as for any flying mount, and only where it flies.
 class spell_retail_racials_take_wing : public SpellScript
 {
     PrepareSpellScript(spell_retail_racials_take_wing);
@@ -390,6 +405,8 @@ class spell_retail_racials_take_wing : public SpellScript
             SetCustomCastResultMessage(SPELL_CUSTOM_ERROR_CANT_USE_THAT_MOUNT);
             return SPELL_FAILED_CUSTOM_ERROR;
         }
+        if (!CanTakeWing(player, GetSpellInfo()))
+            return SPELL_FAILED_NOT_HERE;
         return SPELL_CAST_OK;
     }
 
@@ -438,6 +455,27 @@ class spell_retail_racials_take_wing_aura : public AuraScript
     }
 };
 
+// Take Wing: a Dracthyr carried somewhere it can't fly (a portal, a no-fly zone) lands.
+class player_retail_racials_take_wing : public PlayerScript
+{
+public:
+    player_retail_racials_take_wing() : PlayerScript("player_retail_racials_take_wing",
+        { PLAYERHOOK_ON_UPDATE_ZONE, PLAYERHOOK_ON_MAP_CHANGED }) { }
+
+    void OnPlayerUpdateZone(Player* player, uint32 /*newZone*/, uint32 /*newArea*/) override { Check(player); }
+    void OnPlayerMapChanged(Player* player) override { Check(player); }
+
+private:
+    static void Check(Player* player)
+    {
+        if (!player || !player->HasAura(SPELL_TAKE_WING))
+            return;
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(SPELL_TAKE_WING);
+        if (spellInfo && !CanTakeWing(player, spellInfo))
+            player->RemoveAurasDueToSpell(SPELL_TAKE_WING);
+    }
+};
+
 void AddSC_racials_dracthyr()
 {
     RegisterSpellScript(spell_retail_racials_visage_regeneration);
@@ -449,4 +487,5 @@ void AddSC_racials_dracthyr()
     RegisterSpellScript(spell_retail_racials_soar_boost_aura);
     RegisterSpellScript(spell_retail_racials_take_wing);
     RegisterSpellScript(spell_retail_racials_take_wing_aura);
+    new player_retail_racials_take_wing();
 }
