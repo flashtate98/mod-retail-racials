@@ -311,8 +311,9 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   fall, ends on landing; launched by Pterrordax Swoop's Forward Thrust, 901204). The FlashWOW client casts Glide for the
   jump key while falling, steers it and plays the dragon's glide (1694). Landing out of combat with Chosen Identity on
   brings the Visage back. Soar's extras: 901229 the launch, 901231 and 901233 Surge Forward's and Skyward Ascent's
-  auras, 901234 and 901235 their charges (shown on the buff); the client plays Retail's animations for each (1594
-  cast, 1712 and 1486 launch, 1680 surge, 1702 and 1726 ascent) and doubles the glide's speed during a surge. Spell IDs 900200-900203 (the old Drakonid placeholders) are removed. The casts play the model's
+  auras, 901234 and 901235 their charges (shown on the buff), 901236 Soaring (the glide after a Soar) and 901237 the
+  launch's burst; the client plays Retail's animations for each (1594
+  cast, 1712 and 1486 launch, 1680 surge, 1702 and 1726 ascent, 1722 the glide after a Soar) and doubles the glide's speed during a surge. Spell IDs 900200-900203 (the old Drakonid placeholders) are removed. The casts play the model's
   own animations (Wing Buffet 1614, Tail Swipe 1616: SpellVisual 991157 and 991158). No longer gets the Dwarf (race 20)
   or Orc (race 21) racials.
 - **Planned:** a flying self-mount, and Discerning Eye (gathering nodes

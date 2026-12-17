@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901235; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901237; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -15,8 +15,9 @@
  * and Unit_C.cpp). With Chosen Identity on, landing out of combat brings the Visage back.
  *
  * Soar (901228): Dragonflight's first Soar, a launch and a glide (no flying). After its 1.5 sec cast, the launch aura
- * (901229) goes up, and a moment later (the spring in the launch animation, 1712) the Dracthyr is thrown about 40 yards
- * straight up. At the top of the throw the launch aura gives way to Glide's aura and Forward Thrust. Surge Forward
+ * (901229) goes up and the Dracthyr is thrown about 40 yards straight up, the launch's burst (901237, the client's
+ * 1712) leading the rise (1486). At the top of the throw the launch aura gives way to Glide's aura, Forward Thrust and
+ * Soaring (901236: the client glides with 1722 rather than Glide's 1694). Surge Forward
  * (901230) and Skyward Ascent (901232) work only while gliding from a Soar: their charges are auras (901234: 2,
  * 901235: 1; a charge each use) that end with the glide. Surge Forward's aura (901231) raises the glide's speed for
  * 2.7 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
@@ -43,14 +44,16 @@ namespace
         SPELL_ASCENT_AURA   = 901233,
         SPELL_SURGE_CHARGES = 901234,
         SPELL_ASCENT_CHARGES = 901235,
+        SPELL_SOARING       = 901236,
+        SPELL_SOAR_BURST    = 901237,
     };
 
-    // Soar's throw: about 40 yards up (v = sqrt(2 g h), the client's gravity 19.29 yd/s^2), a moment into the launch
-    // animation, and its top (v / g)
+    // Soar's throw: about 40 yards up (v = sqrt(2 g h), the client's gravity 19.29 yd/s^2), as the cast ends, and its
+    // top (v / g)
     constexpr float SOAR_SPEED_Z = 39.3f;
-    constexpr Milliseconds SOAR_SPRING = 400ms;
     constexpr Milliseconds SOAR_RISE = 2040ms;
-    constexpr int32 SOAR_LAUNCH_GRACE_MS = 3000;        // on the ground until the spring, then rising
+    constexpr int32 SOAR_LAUNCH_GRACE_MS = 1000;        // leaving the ground
+    constexpr int32 SOAR_BURST_MS = 700;                // the launch's burst (1712, 767 ms), gone before it ends
     constexpr int32 SURGE_MS = 2700;                    // Surge Forward's animation (1680)
     constexpr float SURGE_SPEED_Z = 4.0f;               // a lift with the burst
     constexpr float SURGE_SPEED_XY = 28.0f;             // as the client's glide speed table
@@ -74,6 +77,8 @@ namespace
 
     void EndSoarCharges(Unit* unit)
     {
+        unit->RemoveAurasDueToSpell(SPELL_SOARING);
+        unit->RemoveAurasDueToSpell(SPELL_SOAR_BURST);
         unit->RemoveAurasDueToSpell(SPELL_SURGE_CHARGES);
         unit->RemoveAurasDueToSpell(SPELL_ASCENT_CHARGES);
     }
@@ -192,7 +197,7 @@ class spell_retail_racials_soar : public SpellScript
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ SPELL_SOAR_LAUNCH, SPELL_GLIDE_AURA, SPELL_FORWARD_THRUST, SPELL_SURGE_CHARGES,
-            SPELL_ASCENT_CHARGES });
+            SPELL_ASCENT_CHARGES, SPELL_SOARING, SPELL_SOAR_BURST });
     }
 
     SpellCastResult CheckCast()
@@ -214,16 +219,12 @@ class spell_retail_racials_soar : public SpellScript
             return;
 
         player->CastSpell(player, SPELL_SOAR_LAUNCH, true);
+        player->CastSpell(player, SPELL_SOAR_BURST, true);
         player->CastSpell(player, SPELL_SURGE_CHARGES, true);
         player->CastSpell(player, SPELL_ASCENT_CHARGES, true);
+        player->JumpTo(0.0f, SOAR_SPEED_Z);
 
         ObjectGuid const guid = player->GetGUID();
-        player->m_Events.AddEventAtOffset([player, guid]()
-        {
-            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || !player->HasAura(SPELL_SOAR_LAUNCH))
-                return;
-            player->JumpTo(0.0f, SOAR_SPEED_Z);
-        }, SOAR_SPRING);
 
         // The top of the throw: the glide
         player->m_Events.AddEventAtOffset([player, guid]()
@@ -234,8 +235,9 @@ class spell_retail_racials_soar : public SpellScript
             if (!player->HasUnitMovementFlag(FALLING_FLAGS))
                 return;
             player->CastSpell(player, SPELL_GLIDE_AURA, true);
+            player->CastSpell(player, SPELL_SOARING, true);
             player->CastSpell(player, SPELL_FORWARD_THRUST, true);
-        }, SOAR_SPRING + SOAR_RISE);
+        }, SOAR_RISE);
     }
 
     // Familiar Skies
@@ -328,14 +330,14 @@ class spell_retail_racials_soar_boost : public SpellScript
     }
 };
 
-// 901231 Surge Forward's and 901233 Skyward Ascent's auras: as long as their animations.
+// 901231 Surge Forward's, 901233 Skyward Ascent's and 901237 Soar's burst auras: as long as their animations.
 class spell_retail_racials_soar_boost_aura : public AuraScript
 {
     PrepareAuraScript(spell_retail_racials_soar_boost_aura);
 
     void AfterApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        int32 const duration = GetId() == SPELL_SURGE_AURA ? SURGE_MS : ASCENT_MS;
+        int32 const duration = GetId() == SPELL_SURGE_AURA ? SURGE_MS : GetId() == SPELL_SOAR_BURST ? SOAR_BURST_MS : ASCENT_MS;
         SetMaxDuration(duration);
         SetDuration(duration);
     }

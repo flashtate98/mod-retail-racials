@@ -45,3 +45,7 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901231, 'spell_retail_racials_soar_boost_aura'),
 (901232, 'spell_retail_racials_soar_boost'),
 (901233, 'spell_retail_racials_soar_boost_aura');
+
+-- Soar's burst (901237) times itself as Surge Forward's and Skyward Ascent's auras do.
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901237;
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES (901237, 'spell_retail_racials_soar_boost_aura');
