@@ -298,7 +298,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | --- | --- | --- | --- |
 | 901220 | Wing Buffet | Active | Knocks away enemies in a 15-yard cone in front and slows them 70% for 4 sec. |
 | 901221 | Tail Swipe | Active | Knocks enemies within 8 yards into the air and slows them 70% for 4 sec. |
-| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat. |
+| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat, and after a Wing Buffet or Tail Swipe cast out of combat. |
 | 901223 | Awakened | Passive | Damage and healing done increased by 1% (Retail's 1% mastery). |
 | 901225 | Visage | Passive | While in your Visage, your party within 40 yards heals 2% of maximum health every 2 sec out of combat. |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
