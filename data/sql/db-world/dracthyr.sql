@@ -35,3 +35,13 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 
 -- The old Drakonid placeholder passives (900200-900203) are gone from Spell.dbc.
 DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` BETWEEN 900200 AND 900203;
+
+-- Section 3: Soar, Surge Forward and Skyward Ascent (Dracthyr.cpp).
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (901228, 901229, 901230, 901231, 901232, 901233);
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(901228, 'spell_retail_racials_soar'),
+(901229, 'spell_retail_racials_soar_launch'),
+(901230, 'spell_retail_racials_soar_boost'),
+(901231, 'spell_retail_racials_soar_boost_aura'),
+(901232, 'spell_retail_racials_soar_boost'),
+(901233, 'spell_retail_racials_soar_boost_aura');

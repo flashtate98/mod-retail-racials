@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901227; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901235; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -13,10 +13,20 @@
  * Pterrordax Swoop's) launches forward at the glide's speed. The FlashWOW client casts Glide for the jump key while
  * falling, steers the glide and plays the dragon's glide (1694) while the aura is up (xlclient, InputControl_Scripts.cpp
  * and Unit_C.cpp). With Chosen Identity on, landing out of combat brings the Visage back.
+ *
+ * Soar (901228): Dragonflight's first Soar, a launch and a glide (no flying). After its 1.5 sec cast, the launch aura
+ * (901229) goes up, and a moment later (the spring in the launch animation, 1712) the Dracthyr is thrown about 40 yards
+ * straight up. At the top of the throw the launch aura gives way to Glide's aura and Forward Thrust. Surge Forward
+ * (901230) and Skyward Ascent (901232) work only while gliding from a Soar: their charges are auras (901234: 2,
+ * 901235: 1; a charge each use) that end with the glide. Surge Forward's aura (901231) raises the glide's speed for
+ * 2.7 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
+ * also pick the dragon's animations on the client (1680; 1726). Soar's cooldown is 2 min 45 sec, a minute less on a
+ * continent whose Explore achievement the player has (Retail's Familiar Skies).
  */
 
 #include "RetailRacials.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 
 namespace
 {
@@ -25,7 +35,48 @@ namespace
         SPELL_GLIDE         = 901226,
         SPELL_GLIDE_AURA    = 901227,
         SPELL_FORWARD_THRUST = 901204,      // Zandalari.cpp's
+        SPELL_SOAR          = 901228,
+        SPELL_SOAR_LAUNCH   = 901229,
+        SPELL_SURGE_FORWARD = 901230,
+        SPELL_SURGE_AURA    = 901231,
+        SPELL_SKYWARD_ASCENT = 901232,
+        SPELL_ASCENT_AURA   = 901233,
+        SPELL_SURGE_CHARGES = 901234,
+        SPELL_ASCENT_CHARGES = 901235,
     };
+
+    // Soar's throw: about 40 yards up (v = sqrt(2 g h), the client's gravity 19.29 yd/s^2), a moment into the launch
+    // animation, and its top (v / g)
+    constexpr float SOAR_SPEED_Z = 39.3f;
+    constexpr Milliseconds SOAR_SPRING = 400ms;
+    constexpr Milliseconds SOAR_RISE = 2040ms;
+    constexpr int32 SOAR_LAUNCH_GRACE_MS = 3000;        // on the ground until the spring, then rising
+    constexpr int32 SURGE_MS = 2700;                    // Surge Forward's animation (1680)
+    constexpr float SURGE_SPEED_Z = 4.0f;               // a lift with the burst
+    constexpr float SURGE_SPEED_XY = 28.0f;             // as the client's glide speed table
+    constexpr int32 ASCENT_MS = 2200;                   // Skyward Ascent's rising animation (1726)
+    constexpr float ASCENT_SPEED_Z = 28.0f;             // about 20 yards up
+    constexpr float GLIDE_SPEED_XY = 14.0f;             // the client's kGlideSpeed
+    constexpr int32 FAMILIAR_SKIES_MS = 60000;
+
+    // Retail's Familiar Skies: a continent whose Explore achievement the player has
+    uint32 ExploreAchievement(uint32 mapId)
+    {
+        switch (mapId)
+        {
+            case 0: return 42;      // Explore Eastern Kingdoms
+            case 1: return 43;      // Explore Kalimdor
+            case 530: return 44;    // Explore Outland
+            case 571: return 45;    // Explore Northrend
+            default: return 0;
+        }
+    }
+
+    void EndSoarCharges(Unit* unit)
+    {
+        unit->RemoveAurasDueToSpell(SPELL_SURGE_CHARGES);
+        unit->RemoveAurasDueToSpell(SPELL_ASCENT_CHARGES);
+    }
 
     constexpr int32 GLIDE_GRACE_MS = 500;               // the launch takes a moment to leave the ground
     constexpr Milliseconds VISAGE_AFTER_LANDING = 250ms;
@@ -121,6 +172,7 @@ class spell_retail_racials_glide_aura : public AuraScript
 
     void AfterRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
+        EndSoarCharges(GetTarget());
         if (Player* player = GetTarget()->ToPlayer())
             RetailRacialsReturnToAlteredForm(player, VISAGE_AFTER_LANDING);
     }
@@ -132,9 +184,175 @@ class spell_retail_racials_glide_aura : public AuraScript
     }
 };
 
+// 901228 - Soar
+class spell_retail_racials_soar : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_soar);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SOAR_LAUNCH, SPELL_GLIDE_AURA, SPELL_FORWARD_THRUST, SPELL_SURGE_CHARGES,
+            SPELL_ASCENT_CHARGES });
+    }
+
+    SpellCastResult CheckCast()
+    {
+        Unit* caster = GetCaster();
+        if (caster->IsMounted())
+            return SPELL_FAILED_NOT_MOUNTED;
+        if (caster->HasAuraType(SPELL_AURA_FLY) || caster->IsFlying() || caster->HasUnitMovementFlag(FALLING_FLAGS))
+            return SPELL_FAILED_NOT_FLYING;
+        if (caster->IsInWater())
+            return SPELL_FAILED_ONLY_ABOVEWATER;
+        return SPELL_CAST_OK;
+    }
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        Player* player = GetCaster()->ToPlayer();
+        if (!player)
+            return;
+
+        player->CastSpell(player, SPELL_SOAR_LAUNCH, true);
+        player->CastSpell(player, SPELL_SURGE_CHARGES, true);
+        player->CastSpell(player, SPELL_ASCENT_CHARGES, true);
+
+        ObjectGuid const guid = player->GetGUID();
+        player->m_Events.AddEventAtOffset([player, guid]()
+        {
+            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || !player->HasAura(SPELL_SOAR_LAUNCH))
+                return;
+            player->JumpTo(0.0f, SOAR_SPEED_Z);
+        }, SOAR_SPRING);
+
+        // The top of the throw: the glide
+        player->m_Events.AddEventAtOffset([player, guid]()
+        {
+            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || !player->HasAura(SPELL_SOAR_LAUNCH))
+                return;
+            player->RemoveAurasDueToSpell(SPELL_SOAR_LAUNCH, ObjectGuid::Empty, 0, AURA_REMOVE_BY_EXPIRE);
+            if (!player->HasUnitMovementFlag(FALLING_FLAGS))
+                return;
+            player->CastSpell(player, SPELL_GLIDE_AURA, true);
+            player->CastSpell(player, SPELL_FORWARD_THRUST, true);
+        }, SOAR_SPRING + SOAR_RISE);
+    }
+
+    // Familiar Skies
+    void HandleAfterCast()
+    {
+        Unit* caster = GetCaster();
+        if (Player* player = caster->ToPlayer())
+            if (uint32 achievement = ExploreAchievement(player->GetMapId()))
+                if (player->HasAchieved(achievement))
+                    player->GetSpellHistory()->ModifyCooldown(SPELL_SOAR, -FAMILIAR_SKIES_MS);
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_retail_racials_soar::CheckCast);
+        OnEffectHitTarget += SpellEffectFn(spell_retail_racials_soar::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+        AfterCast += SpellCastFn(spell_retail_racials_soar::HandleAfterCast);
+    }
+};
+
+// 901229 - Soar's launch: ends on landing short of the top (a ledge, a roof) with the charges, and then, with Chosen
+// Identity on, the Visage.
+class spell_retail_racials_soar_launch : public AuraScript
+{
+    PrepareAuraScript(spell_retail_racials_soar_launch);
+
+    void CheckLanded(AuraEffect const* aurEff)
+    {
+        if (aurEff->GetAmplitude() > 0 && int32(aurEff->GetTickNumber()) * aurEff->GetAmplitude() < SOAR_LAUNCH_GRACE_MS)
+            return;
+
+        if (!GetTarget()->HasUnitMovementFlag(FALLING_FLAGS))
+            Remove();
+    }
+
+    void AfterRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE)
+            return;     // the top of the throw: the glide takes over
+
+        EndSoarCharges(GetTarget());
+        if (Player* player = GetTarget()->ToPlayer())
+            RetailRacialsReturnToAlteredForm(player, VISAGE_AFTER_LANDING);
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_retail_racials_soar_launch::CheckLanded, EFFECT_1, SPELL_AURA_PERIODIC_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_retail_racials_soar_launch::AfterRemove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 901230 Surge Forward, 901232 Skyward Ascent: a charge each, only while gliding from a Soar.
+class spell_retail_racials_soar_boost : public SpellScript
+{
+    PrepareSpellScript(spell_retail_racials_soar_boost);
+
+    uint32 Charges() const { return GetSpellInfo()->Id == SPELL_SURGE_FORWARD ? SPELL_SURGE_CHARGES : SPELL_ASCENT_CHARGES; }
+
+    SpellCastResult CheckCast()
+    {
+        Unit* caster = GetCaster();
+        if (!caster->HasAura(SPELL_GLIDE_AURA) || !caster->HasAura(Charges()))
+            return SPELL_FAILED_NOT_READY;
+        return SPELL_CAST_OK;
+    }
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        Unit* caster = GetCaster();
+        if (Aura* charges = caster->GetAura(Charges()))
+            charges->DropCharge();
+
+        if (GetSpellInfo()->Id == SPELL_SURGE_FORWARD)
+        {
+            caster->CastSpell(caster, SPELL_SURGE_AURA, true);
+            caster->JumpTo(SURGE_SPEED_XY, SURGE_SPEED_Z);
+        }
+        else
+        {
+            caster->CastSpell(caster, SPELL_ASCENT_AURA, true);
+            caster->JumpTo(GLIDE_SPEED_XY, ASCENT_SPEED_Z);
+        }
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_retail_racials_soar_boost::CheckCast);
+        OnEffectHitTarget += SpellEffectFn(spell_retail_racials_soar_boost::HandleDummy, EFFECT_0, SPELL_EFFECT_DUMMY);
+    }
+};
+
+// 901231 Surge Forward's and 901233 Skyward Ascent's auras: as long as their animations.
+class spell_retail_racials_soar_boost_aura : public AuraScript
+{
+    PrepareAuraScript(spell_retail_racials_soar_boost_aura);
+
+    void AfterApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        int32 const duration = GetId() == SPELL_SURGE_AURA ? SURGE_MS : ASCENT_MS;
+        SetMaxDuration(duration);
+        SetDuration(duration);
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_retail_racials_soar_boost_aura::AfterApply, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
 void AddSC_racials_dracthyr()
 {
     RegisterSpellScript(spell_retail_racials_visage_regeneration);
     RegisterSpellScript(spell_retail_racials_glide);
     RegisterSpellScript(spell_retail_racials_glide_aura);
+    RegisterSpellScript(spell_retail_racials_soar);
+    RegisterSpellScript(spell_retail_racials_soar_launch);
+    RegisterSpellScript(spell_retail_racials_soar_boost);
+    RegisterSpellScript(spell_retail_racials_soar_boost_aura);
 }
