@@ -302,7 +302,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901223 | Awakened | Passive | Damage and healing done increased by 1% (Retail's 1% mastery). |
 | 901225 | Visage | Passive | While in your Visage, your party within 40 yards heals 2% of maximum health every 2 sec out of combat. |
 | 901226 | Glide | Active | Jump while falling: glide forward, steering as you go, until you land. Takes the dragon form. |
-| 901228 | Soar | Active | 1.5 sec cast, outdoors, out of combat: launch about 40 yards up, then glide. 2 min 45 sec cooldown, 1 min 45 sec on a continent whose Explore achievement you have. |
+| 901228 | Soar | Active | 1.5 sec cast, outdoors, out of combat, not in cities: launch about 40 yards up, then glide. 2 min 45 sec cooldown, 1 min 45 sec on a continent whose Explore achievement you have. |
 | 901230 | Surge Forward | Active | While gliding from Soar: a 2.4 sec burst at double glide speed. 2 charges per Soar. |
 | 901232 | Skyward Ascent | Active | While gliding from Soar: climb about 20 yards. 1 charge per Soar. |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |

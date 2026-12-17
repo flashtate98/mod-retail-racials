@@ -22,7 +22,8 @@
  * 901235: 1; a charge each use) that end with the glide. Surge Forward's aura (901231) raises the glide's speed for
  * 2.4 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
  * also pick the dragon's animations on the client (1680; 1726). Soar's cooldown is 2 min 45 sec, a minute less on a
- * continent whose Explore achievement the player has (Retail's Familiar Skies).
+ * continent whose Explore achievement the player has (Retail's Familiar Skies). Not in capital cities or their
+ * subzones, whose walls and roofs hide spots a launch could reach and a player couldn't leave.
  */
 
 #include "RetailRacials.h"
@@ -75,6 +76,17 @@ namespace
             case 571: return 45;    // Explore Northrend
             default: return 0;
         }
+    }
+
+    // Soar isn't for cities: a capital or one of its subzones (Stormwind Harbor's walls hide unreachable spots)
+    bool InCapital(Unit* unit)
+    {
+        constexpr uint32 CITY_FLAGS = AREA_FLAG_CAPITAL | AREA_FLAG_SLAVE_CAPITAL | AREA_FLAG_SLAVE_CAPITAL2;
+        for (uint32 id : { unit->GetAreaId(), unit->GetZoneId() })
+            if (AreaTableEntry const* area = sAreaTableStore.LookupEntry(id))
+                if (area->flags & CITY_FLAGS)
+                    return true;
+        return false;
     }
 
     void EndSoarCharges(Unit* unit)
@@ -211,6 +223,8 @@ class spell_retail_racials_soar : public SpellScript
             return SPELL_FAILED_NOT_FLYING;
         if (caster->IsInWater())
             return SPELL_FAILED_ONLY_ABOVEWATER;
+        if (InCapital(caster))
+            return SPELL_FAILED_NOT_HERE;
         return SPELL_CAST_OK;
     }
 
