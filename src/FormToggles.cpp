@@ -38,6 +38,8 @@ namespace
     // and a beat in the dragon form
     constexpr Milliseconds RETURN_AFTER_CAST = 1500ms;
 
+    constexpr uint32 FALLING_FLAGS = MOVEMENTFLAG_FALLING | MOVEMENTFLAG_FALLING_FAR;
+
     FormToggle const* FindToggle(uint32 spell)
     {
         for (FormToggle const& entry : kFormToggles)
@@ -70,6 +72,31 @@ class spell_retail_racials_form_toggle : public SpellScript
     }
 };
 
+void RetailRacialsReturnToAlteredForm(Player* player, Milliseconds delay)
+{
+    if (!player)
+        return;
+
+    for (FormToggle const& entry : kFormToggles)
+    {
+        if (!player->HasAura(entry.aura))
+            continue;
+
+        ObjectGuid const guid = player->GetGUID();
+        uint32 const aura = entry.aura;
+        uint32 const toggle = entry.toggle;
+        player->m_Events.AddEventAtOffset([player, guid, aura, toggle]()
+        {
+            if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || player->IsInCombat() ||
+                player->IsMounted() || !player->HasAura(aura) || player->HasFlag(UNIT_FIELD_FLAGS_2, ALTERED_FORM_FLAG2) ||
+                player->IsNonMeleeSpellCast(false) || player->HasUnitMovementFlag(FALLING_FLAGS))
+                return;
+            player->CastSpell(player, toggle, true);
+        }, delay);
+        return;
+    }
+}
+
 // Leaving combat in the race's own form with the aura up, or a `returns` spell cast out of combat: the altered form.
 class player_retail_racials_form_toggle : public PlayerScript
 {
@@ -79,26 +106,7 @@ public:
 
     void OnPlayerLeaveCombat(Player* player) override
     {
-        if (!player)
-            return;
-
-        for (FormToggle const& entry : kFormToggles)
-        {
-            if (!player->HasAura(entry.aura))
-                continue;
-
-            ObjectGuid const guid = player->GetGUID();
-            uint32 const aura = entry.aura;
-            uint32 const toggle = entry.toggle;
-            player->m_Events.AddEventAtOffset([player, guid, aura, toggle]()
-            {
-                if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || player->IsInCombat() ||
-                    player->IsMounted() || !player->HasAura(aura) || player->HasFlag(UNIT_FIELD_FLAGS_2, ALTERED_FORM_FLAG2))
-                    return;
-                player->CastSpell(player, toggle, true);
-            }, 0ms);
-            return;
-        }
+        RetailRacialsReturnToAlteredForm(player, 0ms);
     }
 
     void OnPlayerSpellCast(Player* player, Spell* spell, bool /*skipCheck*/) override
@@ -108,24 +116,11 @@ public:
 
         uint32 const id = spell->GetSpellInfo()->Id;
         for (FormToggle const& entry : kFormToggles)
-        {
-            if (std::find(std::begin(entry.returns), std::end(entry.returns), id) == std::end(entry.returns) ||
-                !player->HasAura(entry.aura))
-                continue;
-
-            ObjectGuid const guid = player->GetGUID();
-            uint32 const aura = entry.aura;
-            uint32 const toggle = entry.toggle;
-            player->m_Events.AddEventAtOffset([player, guid, aura, toggle]()
+            if (std::find(std::begin(entry.returns), std::end(entry.returns), id) != std::end(entry.returns))
             {
-                if (player->GetGUID() != guid || !player->IsInWorld() || !player->IsAlive() || player->IsInCombat() ||
-                    player->IsMounted() || !player->HasAura(aura) || player->HasFlag(UNIT_FIELD_FLAGS_2, ALTERED_FORM_FLAG2) ||
-                    player->IsNonMeleeSpellCast(false))
-                    return;
-                player->CastSpell(player, toggle, true);
-            }, RETURN_AFTER_CAST);
-            return;
-        }
+                RetailRacialsReturnToAlteredForm(player, RETURN_AFTER_CAST);
+                return;
+            }
     }
 };
 

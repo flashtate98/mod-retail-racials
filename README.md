@@ -298,15 +298,19 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | --- | --- | --- | --- |
 | 901220 | Wing Buffet | Active | Knocks away enemies in a 15-yard cone in front and slows them 70% for 4 sec. |
 | 901221 | Tail Swipe | Active | Knocks enemies within 8 yards into the air and slows them 70% for 4 sec. |
-| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat, and after a Wing Buffet or Tail Swipe cast out of combat. |
+| 901222 | Chosen Identity | Active | Toggle: while on, you take your Visage as you leave combat, after a Wing Buffet or Tail Swipe cast out of combat, and on landing from a glide. |
 | 901223 | Awakened | Passive | Damage and healing done increased by 1% (Retail's 1% mastery). |
 | 901225 | Visage | Passive | While in your Visage, your party within 40 yards heals 2% of maximum health every 2 sec out of combat. |
+| 901226 | Glide | Active | Jump while falling: glide forward, steering as you go, until you land. Takes the dragon form. |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
 
-- **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf). The casts play the model's
+- **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf); 901227 Glide's aura (slow
+  fall, ends on landing; launched by Pterrordax Swoop's Forward Thrust, 901204). The FlashWOW client casts Glide for the
+  jump key while falling, steers it and plays the dragon's glide (1694). Landing out of combat with Chosen Identity on
+  brings the Visage back. Spell IDs 900200-900203 (the old Drakonid placeholders) are removed. The casts play the model's
   own animations (Wing Buffet 1614, Tail Swipe 1616: SpellVisual 991157 and 991158). No longer gets the Dwarf (race 20)
   or Orc (race 21) racials.
-- **Planned:** Glide (the jump key while falling), Soar (a launch and glide, with Surge Forward and Skyward Ascent;
+- **Planned:** Soar (a launch and glide, with Surge Forward and Skyward Ascent;
   2 min 45 sec, 1 min 45 sec on a fully explored continent), a flying self-mount, and Discerning Eye (gathering nodes
   seen from farther away). Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
 

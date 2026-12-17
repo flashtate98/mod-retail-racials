@@ -26,3 +26,12 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 (901212, 'spell_retail_racials_form_toggle'),
 (901222, 'spell_retail_racials_form_toggle'),
 (901225, 'spell_retail_racials_visage_regeneration');
+
+-- Section 2: Glide (Dracthyr.cpp).
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (901226, 901227);
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(901226, 'spell_retail_racials_glide'),
+(901227, 'spell_retail_racials_glide_aura');
+
+-- The old Drakonid placeholder passives (900200-900203) are gone from Spell.dbc.
+DELETE FROM `playercreateinfo_spell_custom` WHERE `Spell` BETWEEN 900200 AND 900203;
