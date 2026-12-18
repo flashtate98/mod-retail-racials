@@ -58,3 +58,7 @@ INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
 
 -- Take Wing's takeoff aura (901239) is gone: the hover follows the cast's takeoff directly.
 DELETE FROM `spell_script_names` WHERE `spell_id` = 901239;
+
+-- Section 5: Discerning Eye (Dracthyr.cpp; needs the FlashWOW core's gathering node sight range).
+DELETE FROM `spell_script_names` WHERE `spell_id` = 901240;
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES (901240, 'spell_retail_racials_discerning_eye');

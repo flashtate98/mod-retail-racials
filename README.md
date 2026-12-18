@@ -292,7 +292,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   No longer gets the Human racials (skill line 754).
 - **Planned:** Running Wild's flight and swim speed once there's a way to scale them.
 
-### Dracthyr (races 20 and 21, skill line 810), in progress
+### Dracthyr (races 20 and 21, skill line 810)
 
 | Spell | Name | Type | Effect |
 | --- | --- | --- | --- |
@@ -306,6 +306,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901230 | Surge Forward | Active | While gliding from Soar: a 2.4 sec burst at double glide speed. 2 charges per Soar. |
 | 901232 | Skyward Ascent | Active | While gliding from Soar: climb about 20 yards. 1 charge per Soar. |
 | 901238 | Take Wing | Active | Your own flying mount, Outland and Northrend only (Expert Riding; Cold Weather Flying in Northrend): 150% flight, 280% with Artisan Riding. Takes off as it's cast (1 sec). Takes the dragon form. |
+| 901240 | Discerning Eye | Passive | Herbs and mineral veins are seen from 200 yards, double the usual range (needs the FlashWOW core). |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
 
 - **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf); 901227 Glide's aura (slow
@@ -317,8 +318,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
   cast, 1712 and 1486 launch, 1680 surge, 1702 and 1726 ascent, 1722 the glide after a Soar) and doubles the glide's speed during a surge. Spell IDs 900200-900203 (the old Drakonid placeholders) are removed. The casts play the model's
   own animations (Wing Buffet 1614, Tail Swipe 1616: SpellVisual 991157 and 991158). No longer gets the Dwarf (race 20)
   or Orc (race 21) racials.
-- **Planned:** Take Wing's landing animations (1476 and 1478), and Discerning Eye
-  (gathering nodes seen from farther away). Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
+- **Done.** (Take Wing's landing plays the hover; Retail's LandStart and LandFinish weren't needed.) Skipped: Aerial Halt and Empowered Soaring (dragonriding) and Battle Visage (Evoker).
 
 Across all races, playerbots should learn to use these racials.
 

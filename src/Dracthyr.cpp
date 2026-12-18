@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901238; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901238, 901240; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -31,6 +31,9 @@
  * or Northrend (with Cold Weather Flying), outside no-fly zones, and Expert Riding; a Dracthyr who ends up anywhere else
  * (a portal, a no-fly zone) lands. Its speeds come from the riding skill as it's cast: flight 150% (Expert), 280%
  * (Artisan); ground 60%, 100% (Journeyman).
+ *
+ * Discerning Eye (901240): passive. The Dracthyr sees gathering nodes (herbs, veins) from 200 yards, double the
+ * continents' range (the FlashWOW core: Player::SetGatheringNodeSightRange, nodes far-visible).
  */
 
 #include "RetailRacials.h"
@@ -56,7 +59,10 @@ namespace
         SPELL_SOARING       = 901236,
         SPELL_SOAR_BURST    = 901237,
         SPELL_TAKE_WING     = 901238,
+        SPELL_DISCERNING_EYE = 901240,
     };
+
+    constexpr float DISCERNING_EYE_RANGE = 200.0f;     // the core's Large visibility distance
 
     constexpr uint16 JOURNEYMAN_RIDING = 150;
     constexpr uint16 EXPERT_RIDING = 225;
@@ -482,6 +488,36 @@ private:
     }
 };
 
+// 901240 - Discerning Eye: gathering nodes seen from farther away while the passive is up.
+class spell_retail_racials_discerning_eye : public AuraScript
+{
+    PrepareAuraScript(spell_retail_racials_discerning_eye);
+
+    void Apply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Player* player = GetTarget()->ToPlayer())
+        {
+            player->SetGatheringNodeSightRange(DISCERNING_EYE_RANGE);
+            player->UpdateObjectVisibility();
+        }
+    }
+
+    void Remove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Player* player = GetTarget()->ToPlayer())
+        {
+            player->SetGatheringNodeSightRange(0.0f);
+            player->UpdateObjectVisibility();
+        }
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_retail_racials_discerning_eye::Apply, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_retail_racials_discerning_eye::Remove, EFFECT_0, SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
 void AddSC_racials_dracthyr()
 {
     RegisterSpellScript(spell_retail_racials_visage_regeneration);
@@ -494,4 +530,5 @@ void AddSC_racials_dracthyr()
     RegisterSpellScript(spell_retail_racials_take_wing);
     RegisterSpellScript(spell_retail_racials_take_wing_aura);
     new player_retail_racials_take_wing();
+    RegisterSpellScript(spell_retail_racials_discerning_eye);
 }
