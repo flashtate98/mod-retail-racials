@@ -305,7 +305,7 @@ The module builds against the FlashWOW core (it uses the core's SpellHistory and
 | 901228 | Soar | Active | 1.5 sec cast, outdoors, out of combat, not in cities: launch about 40 yards up, then glide. 2 min 45 sec cooldown, 1 min 45 sec on a continent whose Explore achievement you have. |
 | 901230 | Surge Forward | Active | While gliding from Soar: a 2.4 sec burst at double glide speed. 2 charges per Soar. |
 | 901232 | Skyward Ascent | Active | While gliding from Soar: climb about 20 yards. 1 charge per Soar. |
-| 901238 | Take Wing | Active | Your own flying mount, Outland and Northrend only (Expert Riding; Cold Weather Flying in Northrend): 150% flight, 280% with Artisan Riding. Takes off as it's cast. Takes the dragon form. |
+| 901238 | Take Wing | Active | Your own flying mount, Outland and Northrend only (Expert Riding; Cold Weather Flying in Northrend): 150% flight, 280% with Artisan Riding. Takes off as it's cast (1 sec). Takes the dragon form. |
 | 372014 | Visage | Active | Switch between the dragon and the Visage (mod-retail-customization). |
 
 - **Extras:** 901224 Chosen Identity's aura (`FormToggles.cpp`, shared with Calm the Wolf); 901227 Glide's aura (slow
