@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901239; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901238; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -27,8 +27,7 @@
  *
  * Take Wing (901238): a flying mount whose mount is the Dracthyr itself, as Running Wild is the Worgen's ground mount.
  * The aura mounts the Dracthyr on their own display; a FlashWOW client draws no mount, keeps the dragon's own ground
- * animations and gives it Retail's flight set in the air: the takeoff's first half (1472) as it's cast, its second
- * (1474) under Taking Off (901239) as it mounts, a hover on the ground. Only where it can fly: Outland
+ * animations and gives it Retail's flight set in the air: the takeoff (1472) as it's cast, a hover on the ground. Only where it can fly: Outland
  * or Northrend (with Cold Weather Flying), outside no-fly zones, and Expert Riding; a Dracthyr who ends up anywhere else
  * (a portal, a no-fly zone) lands. Its speeds come from the riding skill as it's cast: flight 150% (Expert), 280%
  * (Artisan); ground 60%, 100% (Journeyman).
@@ -57,7 +56,6 @@ namespace
         SPELL_SOARING       = 901236,
         SPELL_SOAR_BURST    = 901237,
         SPELL_TAKE_WING     = 901238,
-        SPELL_TAKING_OFF    = 901239,
     };
 
     constexpr uint16 JOURNEYMAN_RIDING = 150;
@@ -89,7 +87,6 @@ namespace
     constexpr float SURGE_SPEED_Z = 7.0f;               // a lift with the burst (about 1.3 yd: holds height between surges)
     constexpr float SURGE_SPEED_XY = 28.0f;             // as the client's glide speed table
     constexpr int32 ASCENT_MS = 1900;                   // Skyward Ascent's rising animation (1726, 2200 ms)
-    constexpr int32 TAKING_OFF_MS = 1700;               // Take Wing's takeoff finish (1474, 2000 ms)
     constexpr float ASCENT_SPEED_Z = 28.0f;             // about 20 yards up
     constexpr float GLIDE_SPEED_XY = 14.0f;             // the client's kGlideSpeed
     constexpr int32 FAMILIAR_SKIES_MS = 60000;
@@ -375,8 +372,7 @@ class spell_retail_racials_soar_boost : public SpellScript
     }
 };
 
-// 901231 Surge Forward's, 901233 Skyward Ascent's, 901237 Soar's burst and 901239 Take Wing's takeoff auras: as long
-// as their animations.
+// 901231 Surge Forward's, 901233 Skyward Ascent's and 901237 Soar's burst auras: as long as their animations.
 class spell_retail_racials_soar_boost_aura : public AuraScript
 {
     PrepareAuraScript(spell_retail_racials_soar_boost_aura);
@@ -388,7 +384,6 @@ class spell_retail_racials_soar_boost_aura : public AuraScript
         {
             case SPELL_SURGE_AURA: duration = SURGE_MS; break;
             case SPELL_SOAR_BURST: duration = SOAR_BURST_MS; break;
-            case SPELL_TAKING_OFF: duration = TAKING_OFF_MS; break;
             default: break;
         }
         SetMaxDuration(duration);
@@ -437,7 +432,6 @@ class spell_retail_racials_take_wing_aura : public AuraScript
         PreventDefaultAction();
         Unit* target = GetTarget();
         target->Mount(target->GetNativeDisplayId());
-        target->CastSpell(target, SPELL_TAKING_OFF, true);
     }
 
     uint16 Riding() const
