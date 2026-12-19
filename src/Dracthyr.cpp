@@ -523,6 +523,26 @@ class spell_retail_racials_discerning_eye : public AuraScript
     }
 };
 
+// Soaring is flown as on a mount (retail's Soar is skyriding): the player casts nothing while it lasts but the
+// Dracthyr's own spells (Surge Forward, Skyward Ascent) and what a mounted player could (ALLOW_WHILE_MOUNTED).
+// Triggered spells (procs, the racials' own steps) go on.
+class spell_retail_racials_soaring_casts : public AllSpellScript
+{
+public:
+    spell_retail_racials_soaring_casts() : AllSpellScript("spell_retail_racials_soaring_casts", { ALLSPELLHOOK_ON_SPELL_CHECK_CAST }) { }
+
+    void OnSpellCheckCast(Spell* spell, bool /*strict*/, SpellCastResult& res) override
+    {
+        SpellInfo const* info = spell->GetSpellInfo();
+        if (res != SPELL_CAST_OK || !info || spell->IsTriggered() || (info->Id >= 901220 && info->Id <= 901240) ||
+            info->HasAttribute(SPELL_ATTR0_ALLOW_WHILE_MOUNTED))
+            return;
+        Player* caster = spell->GetCaster() ? spell->GetCaster()->ToPlayer() : nullptr;
+        if (caster && caster->HasAura(SPELL_SOARING))
+            res = SPELL_FAILED_NOT_FLYING;      // "You are flying."
+    }
+};
+
 void AddSC_racials_dracthyr()
 {
     RegisterSpellScript(spell_retail_racials_visage_regeneration);
@@ -536,4 +556,5 @@ void AddSC_racials_dracthyr()
     RegisterSpellScript(spell_retail_racials_take_wing_aura);
     new player_retail_racials_take_wing();
     RegisterSpellScript(spell_retail_racials_discerning_eye);
+    new spell_retail_racials_soaring_casts();
 }
