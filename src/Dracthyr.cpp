@@ -1,5 +1,5 @@
 /*
- * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901238, 901240; their Visage toggle is the user's 372014,
+ * Dracthyr racials (races 20 and 21, skill line 810, spells 901220-901240; their Visage toggle is the user's 372014,
  * mod-retail-customization's TwoForms.ToggleSpell).
  *
  * Wing Buffet (901220), Tail Swipe (901221) and Awakened (901223) are spell data. Chosen Identity (901222) is in
@@ -9,15 +9,17 @@
  * (40 yards) on every Dracthyr that heals 2% of maximum health every 2 sec, out of combat. It reaches the party only
  * while its Dracthyr is in the Visage, and heals no one in combat.
  *
- * Glide (901226): only while falling. Its aura (901227) slows the fall and ends on landing; Forward Thrust (901204,
+ * Glide (901226): only while falling. Its aura (901227) slows the fall and ends on landing (Gliding, 901239, rides with
+ * it for Glide's own sounds: a Soar glides on the same aura with its own); Forward Thrust (901204,
  * Pterrordax Swoop's) launches forward at the glide's speed. The FlashWOW client casts Glide for the jump key while
  * falling, steers the glide and plays the dragon's glide (1694) while the aura is up (xlclient, InputControl_Scripts.cpp
  * and Unit_C.cpp). With Chosen Identity on, landing out of combat brings the Visage back.
  *
  * Soar (901228): Dragonflight's first Soar, a launch and a glide (no flying). After its 1.5 sec cast, the launch aura
  * (901229) goes up and the Dracthyr is thrown about 40 yards straight up, the launch's burst (901237, the client's
- * 1712) leading the rise (1486). At the top of the throw the launch aura gives way to Glide's aura, Forward Thrust and
- * Soaring (901236: the client glides with 1722 rather than Glide's 1694). Surge Forward
+ * 1712) leading the rise (1486). Soaring (901236) lasts from the throw to the landing (its sounds: the wind from the
+ * jump); at the top of the throw the launch aura gives way to Glide's aura and Forward Thrust, and the client glides
+ * with 1722 rather than Glide's 1694. Surge Forward
  * (901230) and Skyward Ascent (901232) work only while gliding from a Soar: their charges are auras (901234: 2,
  * 901235: 1; a charge each use) that end with the glide. Surge Forward's aura (901231) raises the glide's speed for
  * 2.4 sec (the client's glide speed table); Skyward Ascent's (901233) throws the glider about 20 yards up. Both auras
@@ -58,6 +60,7 @@ namespace
         SPELL_ASCENT_CHARGES = 901235,
         SPELL_SOARING       = 901236,
         SPELL_SOAR_BURST    = 901237,
+        SPELL_GLIDING       = 901239,       // Glide's own (its sounds), not a Soar's
         SPELL_TAKE_WING     = 901238,
         SPELL_DISCERNING_EYE = 901240,
     };
@@ -175,7 +178,7 @@ class spell_retail_racials_glide : public SpellScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_GLIDE_AURA, SPELL_FORWARD_THRUST });
+        return ValidateSpellInfo({ SPELL_GLIDE_AURA, SPELL_FORWARD_THRUST, SPELL_GLIDING });
     }
 
     SpellCastResult CheckCast()
@@ -196,6 +199,7 @@ class spell_retail_racials_glide : public SpellScript
     {
         Unit* caster = GetCaster();
         caster->CastSpell(caster, SPELL_GLIDE_AURA, true);
+        caster->CastSpell(caster, SPELL_GLIDING, true);
         caster->CastSpell(caster, SPELL_FORWARD_THRUST, true);
     }
 
@@ -223,6 +227,7 @@ class spell_retail_racials_glide_aura : public AuraScript
 
     void AfterRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
+        GetTarget()->RemoveAurasDueToSpell(SPELL_GLIDING);
         EndSoarCharges(GetTarget());
         if (Player* player = GetTarget()->ToPlayer())
             RetailRacialsReturnToAlteredForm(player, VISAGE_AFTER_LANDING);
@@ -267,6 +272,7 @@ class spell_retail_racials_soar : public SpellScript
             return;
 
         player->CastSpell(player, SPELL_SOAR_LAUNCH, true);
+        player->CastSpell(player, SPELL_SOARING, true);         // from the throw to the landing
         player->CastSpell(player, SPELL_SOAR_BURST, true);
         player->CastSpell(player, SPELL_SURGE_CHARGES, true);
         player->CastSpell(player, SPELL_ASCENT_CHARGES, true);
@@ -283,7 +289,6 @@ class spell_retail_racials_soar : public SpellScript
             if (!player->HasUnitMovementFlag(FALLING_FLAGS))
                 return;
             player->CastSpell(player, SPELL_GLIDE_AURA, true);
-            player->CastSpell(player, SPELL_SOARING, true);
             player->CastSpell(player, SPELL_FORWARD_THRUST, true);
         }, SOAR_RISE);
     }
